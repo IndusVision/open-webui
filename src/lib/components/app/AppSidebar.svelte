@@ -6,21 +6,21 @@
 	let selected = '';
 </script>
 
-<nav
-	aria-label="App navigation"
-	class="min-w-[4.5rem] bg-gray-50 dark:bg-gray-950 flex gap-2.5 flex-col pt-8"
->
+<nav aria-label="App navigation" class="min-w-[4.5rem] iv-app-sidebar flex gap-2.5 flex-col pt-8">
 	<div class="flex justify-center relative">
 		{#if selected === 'home'}
 			<div class="absolute top-0 left-0 flex h-full">
-				<div class="my-auto rounded-r-lg w-1 h-8 bg-black dark:bg-white"></div>
+				<div class="my-auto rounded-r-lg w-1 h-8 bg-[color:var(--iv-accent-strong)]"></div>
 			</div>
 		{/if}
 
 		<Tooltip content="Home" placement="right">
 			<button
 				aria-label="Home"
-				class=" cursor-pointer {selected === 'home' ? 'rounded-2xl' : 'rounded-full'}"
+				class="cursor-pointer hover:bg-[color:var(--iv-sidebar-hover)] transition {selected ===
+				'home'
+					? 'rounded-2xl'
+					: 'rounded-full'}"
 				on:click={() => {
 					selected = 'home';
 
@@ -30,8 +30,8 @@
 				}}
 			>
 				<img
-					src="{WEBUI_BASE_URL}/static/splash.png"
-					class="size-11 dark:invert p-0.5"
+					src="{WEBUI_BASE_URL}/assets/images/chatbot_logo.png"
+					class="size-11 p-0.5 object-contain"
 					alt="logo"
 					draggable="false"
 				/>
@@ -39,17 +39,17 @@
 		</Tooltip>
 	</div>
 
-	<div class=" -mt-1 border-[1.5px] border-gray-100 dark:border-gray-900 mx-4"></div>
+	<div class="-mt-1 border-[1.5px] mx-4 iv-app-sidebar-divider"></div>
 
 	<div class="flex justify-center relative group">
 		{#if selected === ''}
 			<div class="absolute top-0 left-0 flex h-full">
-				<div class="my-auto rounded-r-lg w-1 h-8 bg-black dark:bg-white"></div>
+				<div class="my-auto rounded-r-lg w-1 h-8 bg-[color:var(--iv-accent-strong)]"></div>
 			</div>
 		{/if}
 		<button
 			aria-label="Chat"
-			class=" cursor-pointer bg-transparent"
+			class="cursor-pointer bg-transparent hover:bg-[color:var(--iv-sidebar-hover)] transition rounded-full"
 			on:click={() => {
 				selected = '';
 			}}

@@ -33,6 +33,68 @@
 /* --app-text-scale is updated via the UI Scale slider (Interface.svelte) */
 :root {
 	--app-text-scale: 1;
+
+	/* IndusVision editorial theme: cream paper, charcoal ink, burnt-orange actions. */
+	--iv-app-bg: #ede6da;
+	--iv-app-text: #1c1c1e;
+	--iv-app-text-muted: #8a7f72;
+
+	--iv-surface: #f5f0e8;
+	--iv-surface-2: #fffaf1;
+	--iv-border: #e0d8cc;
+	--iv-shadow: 0 24px 60px rgba(73, 55, 34, 0.14);
+
+	--iv-accent: #d4502a;
+	--iv-accent-strong: #c0392b;
+	--iv-accent-gradient: linear-gradient(135deg, #c0392b 0%, #e67e22 100%);
+
+	--iv-sidebar-bg:
+		radial-gradient(circle at 100% 0%, rgba(230, 126, 34, 0.16), transparent 34%),
+		linear-gradient(180deg, #303137 0%, #24252a 42%, #1c1c1e 100%);
+	--iv-sidebar-border: rgba(245, 240, 232, 0.1);
+	--iv-sidebar-text: rgba(255, 255, 255, 0.94);
+	--iv-sidebar-text-muted: rgba(255, 255, 255, 0.62);
+	--iv-sidebar-hover: rgba(245, 240, 232, 0.08);
+	--iv-sidebar-active: rgba(212, 80, 42, 0.2);
+
+	/* Popup theme (used for controls, dropdowns, admin panels) */
+	--iv-popup-bg: var(--iv-sidebar-bg);
+	--iv-popup-border: var(--iv-sidebar-border);
+	--iv-popup-text: var(--iv-sidebar-text);
+	--iv-popup-text-muted: var(--iv-sidebar-text-muted);
+	--iv-popup-hover: var(--iv-sidebar-hover);
+	--iv-popup-active: var(--iv-sidebar-active);
+	--iv-popup-surface: rgba(255, 255, 255, 0.06);
+	--iv-popup-surface-2: rgba(255, 255, 255, 0.12);
+}
+
+.dark {
+	--iv-app-bg: #1c1c1e;
+	--iv-app-text: #f5f0e8;
+	--iv-app-text-muted: #c9bdad;
+
+	--iv-surface: #24252a;
+	--iv-surface-2: #303137;
+	--iv-border: rgba(245, 240, 232, 0.12);
+	--iv-shadow: 0 18px 48px rgba(0, 0, 0, 0.42);
+
+	--iv-sidebar-bg:
+		radial-gradient(circle at 100% 0%, rgba(230, 126, 34, 0.16), transparent 34%),
+		linear-gradient(180deg, #303137 0%, #24252a 42%, #1c1c1e 100%);
+	--iv-sidebar-border: rgba(245, 240, 232, 0.1);
+	--iv-sidebar-text: rgba(255, 255, 255, 0.94);
+	--iv-sidebar-text-muted: rgba(255, 255, 255, 0.64);
+	--iv-sidebar-hover: rgba(245, 240, 232, 0.08);
+	--iv-sidebar-active: rgba(212, 80, 42, 0.22);
+
+	--iv-popup-bg: var(--iv-sidebar-bg);
+	--iv-popup-border: var(--iv-sidebar-border);
+	--iv-popup-text: var(--iv-sidebar-text);
+	--iv-popup-text-muted: var(--iv-sidebar-text-muted);
+	--iv-popup-hover: var(--iv-sidebar-hover);
+	--iv-popup-active: var(--iv-sidebar-active);
+	--iv-popup-surface: rgba(255, 255, 255, 0.06);
+	--iv-popup-surface-2: rgba(255, 255, 255, 0.12);
 }
 
 html {
@@ -694,13 +756,952 @@ input[type='number'] {
 }
 
 body {
-	background: #fff;
-	color: #000;
+	background: var(--iv-app-bg);
+	color: var(--iv-app-text);
 }
 
 .dark body {
-	background: #171717;
-	color: #eee;
+	background: var(--iv-app-bg);
+	color: var(--iv-app-text);
+}
+
+/* App shell background: subtle, modern canvas (no layout/logic changes). */
+.iv-app-shell {
+	background: transparent;
+}
+
+/* Desktop frame: separate sidebar + main panel with rounded borders. */
+@media (min-width: 768px) {
+	.iv-app-shell {
+		padding: 0 !important;
+		gap: 0;
+	}
+
+	#sidebar.iv-sidebar {
+		top: 0 !important;
+		left: 0 !important;
+		height: 100dvh !important;
+		border-radius: 0;
+		overflow: hidden;
+		border: 1px solid rgba(255, 255, 255, 0.08);
+	}
+
+	/* Sidebar inner wrapper uses h-screen; clamp it to the framed height. */
+	#sidebar.iv-sidebar > div {
+		height: 100% !important;
+		max-height: 100% !important;
+		min-height: 0 !important;
+	}
+
+	#sidebar.iv-sidebar #sidebar-user-card {
+		margin: 0.25rem;
+		width: calc(100% - 0.5rem);
+	}
+
+	.iv-main-frame {
+		min-height: 0;
+		height: 100dvh;
+		width: 100%;
+		margin-right: 0;
+	}
+
+	.iv-main-surface {
+		height: 100%;
+		max-height: 100%;
+		border-radius: 0;
+		overflow: hidden;
+		border: 0;
+		background:
+			linear-gradient(rgba(28, 28, 30, 0.08) 1px, transparent 1px),
+			linear-gradient(90deg, rgba(28, 28, 30, 0.08) 1px, transparent 1px),
+			color-mix(in oklab, var(--iv-surface) 92%, transparent);
+		background-size:
+			110px 110px,
+			110px 110px,
+			auto;
+		background-position: 0 0, 0 0, 0 0;
+		box-shadow: none;
+		display: flex;
+		flex-direction: column;
+	}
+
+	/* Make the chat header reach the rounded corners nicely. */
+	.iv-app-shell .iv-main-surface #chat-navbar > .flex:first-of-type {
+		border: 0;
+		border-bottom: 1px solid color-mix(in oklab, var(--iv-border) 92%, transparent);
+		border-radius: 1.25rem;
+		box-shadow: none;
+	}
+}
+
+/* Top navbar glass */
+.iv-app-shell nav.drag-region {
+	-webkit-backdrop-filter: blur(16px);
+	backdrop-filter: blur(16px);
+}
+
+.iv-app-shell #navbar-bg-gradient-to-b {
+	background: linear-gradient(
+		to bottom,
+		color-mix(in oklab, var(--iv-surface) 88%, transparent) 0%,
+		color-mix(in oklab, var(--iv-surface) 60%, transparent) 45%,
+		transparent 100%
+	) !important;
+}
+
+.dark .iv-app-shell #navbar-bg-gradient-to-b {
+	background: linear-gradient(
+		to bottom,
+		color-mix(in oklab, var(--iv-surface) 92%, transparent) 0%,
+		color-mix(in oklab, var(--iv-surface) 55%, transparent) 45%,
+		transparent 100%
+	) !important;
+}
+
+/* Home/empty-chat input card */
+.iv-app-shell #message-input-container {
+	background: color-mix(in oklab, var(--iv-surface-2) 94%, transparent) !important;
+	border-color: var(--iv-border) !important;
+	border-radius: 28px !important;
+	box-shadow: 0 18px 40px rgba(73, 55, 34, 0.13) !important;
+	-webkit-backdrop-filter: blur(10px);
+	backdrop-filter: blur(10px);
+}
+
+.dark .iv-app-shell #message-input-container {
+	background: color-mix(in oklab, var(--iv-surface) 86%, transparent) !important;
+}
+
+.iv-badge,
+#sidebar.iv-sidebar .iv-sidebar-badge,
+.iv-admin-shell .iv-admin-nav::before {
+	display: inline-flex;
+	align-items: center;
+	width: fit-content;
+	border-radius: 9999px;
+	background: color-mix(in oklab, var(--iv-accent) 13%, var(--iv-surface));
+	border: 1px solid color-mix(in oklab, var(--iv-accent) 24%, var(--iv-border));
+	color: var(--iv-accent);
+	font-size: 0.68rem;
+	font-weight: 800;
+	letter-spacing: 0.1em;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.iv-app-shell
+	button[id$='button']:not([id='sidebar-search-button']):not([id='sidebar-new-chat-button']),
+.iv-app-shell button[type='submit'],
+.modal button[type='submit'] {
+	border-radius: 9999px;
+}
+
+.iv-app-shell #send-message-button,
+.iv-app-shell button[aria-label='Voice mode'],
+.iv-app-shell #confirm-edit-message-button,
+.iv-app-shell #save-edit-message-button,
+.iv-app-shell #save-new-message-button,
+.modal button[type='submit'] {
+	background: var(--iv-accent-gradient) !important;
+	color: #ffffff !important;
+	box-shadow: 0 12px 24px rgba(192, 57, 43, 0.24);
+	border: 0 !important;
+}
+
+.iv-app-shell #send-message-button:disabled {
+	background: #d8cec0 !important;
+	color: rgba(28, 28, 30, 0.42) !important;
+	box-shadow: none;
+}
+
+.iv-app-shell input,
+.iv-app-shell textarea,
+.modal input,
+.modal textarea,
+#auth-page input {
+	border-color: var(--iv-border) !important;
+}
+
+.iv-app-shell input::placeholder,
+.iv-app-shell textarea::placeholder,
+.modal input::placeholder,
+.modal textarea::placeholder,
+#auth-page input::placeholder {
+	color: var(--iv-app-text-muted) !important;
+}
+
+/* Home/empty-chat suggestions as soft cards */
+.iv-app-shell .waterfall {
+	background: color-mix(in oklab, var(--iv-surface-2) 82%, transparent) !important;
+	border: 1px solid var(--iv-border);
+	border-radius: 1rem;
+	box-shadow: 0 16px 32px rgba(73, 55, 34, 0.1);
+}
+
+.iv-app-shell .waterfall:hover {
+	background: color-mix(in oklab, var(--iv-surface) 88%, transparent) !important;
+}
+
+.dark .iv-app-shell .waterfall {
+	background: color-mix(in oklab, var(--iv-surface) 58%, transparent) !important;
+	box-shadow: 0 12px 26px rgba(0, 0, 0, 0.35);
+}
+
+/* Dark sidebar theme like the provided reference image */
+#sidebar.iv-sidebar {
+	/* Brighter dark backdrop */
+	background: #1e1d1b;
+	border-right: 1px solid rgba(255, 255, 255, 0.12);
+	box-shadow: 10px 0 34px rgba(0, 0, 0, 0.35);
+	color: rgba(255, 255, 255, 0.92);
+
+	/* Sidebar-specific text hierarchy */
+	--iv-sidebar-text: rgba(255, 255, 255, 0.92);
+	--iv-sidebar-text-muted: rgba(255, 255, 255, 0.62);
+	--iv-sidebar-hover: rgba(255, 255, 255, 0.06);
+	--iv-sidebar-active: rgba(255, 255, 255, 0.07);
+}
+
+#sidebar.iv-sidebar .sidebar:first-child {
+	padding: 1rem 1rem 0.875rem;
+	margin-bottom: 0;
+	border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+#sidebar.iv-sidebar .iv-sidebar-badge {
+	padding: 0.48rem 0.78rem;
+	background: rgba(212, 80, 42, 0.2);
+	border-color: rgba(255, 255, 255, 0.1);
+	color: #ffca8f;
+}
+
+#sidebar.iv-sidebar #sidebar-webui-name {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	align-self: flex-start;
+	margin-top: 0.7rem;
+	font-size: 1.28rem;
+	font-weight: 800;
+	letter-spacing: -0.025em;
+	line-height: 1.05;
+}
+
+#sidebar.iv-sidebar #sidebar-toggle-button {
+	border: 1px solid rgba(255, 255, 255, 0.22);
+	background: rgba(255, 255, 255, 0.04);
+	color: var(--iv-sidebar-text) !important;
+}
+
+#sidebar.iv-sidebar #sidebar-toggle-button:hover {
+	background: rgba(255, 255, 255, 0.08) !important;
+	border-color: rgba(255, 255, 255, 0.28);
+}
+
+#sidebar.iv-sidebar #sidebar-new-chat-button,
+#sidebar.iv-sidebar #sidebar-search-button {
+	margin-block: 0.16rem;
+	border: 1px solid rgba(255, 255, 255, 0.18);
+	background: rgba(255, 255, 255, 0.03);
+	color: rgba(255, 255, 255, 0.9) !important;
+}
+
+#sidebar.iv-sidebar #sidebar-new-chat-button {
+	background: var(--iv-accent-gradient) !important;
+	border-color: rgba(255, 255, 255, 0.35);
+}
+
+#sidebar.iv-sidebar #sidebar-new-chat-button:hover,
+#sidebar.iv-sidebar #sidebar-search-button:hover {
+	background: rgba(255, 255, 255, 0.06) !important;
+	border-color: rgba(255, 255, 255, 0.26);
+}
+
+#sidebar.iv-sidebar #sidebar-new-chat-button:hover {
+	filter: brightness(1.03);
+}
+
+#sidebar.iv-sidebar #sidebar-notes-button,
+#sidebar.iv-sidebar #sidebar-workspace-button {
+	margin-block: 0.16rem;
+	border: 1px solid rgba(255, 255, 255, 0.18);
+	background: rgba(255, 255, 255, 0.03);
+	color: rgba(255, 255, 255, 0.86) !important;
+}
+
+#sidebar.iv-sidebar #sidebar-notes-button:hover,
+#sidebar.iv-sidebar #sidebar-workspace-button:hover {
+	background: rgba(255, 255, 255, 0.06) !important;
+	border-color: rgba(255, 255, 255, 0.26);
+}
+
+#sidebar.iv-sidebar #sidebar-chat-item {
+	position: relative;
+	border: 1px solid rgba(255, 255, 255, 0.16);
+	background: rgba(255, 255, 255, 0.03);
+	border-radius: 1rem !important;
+	margin-block: 0.18rem;
+}
+
+#sidebar.iv-sidebar #sidebar-chat-item:hover {
+	background: rgba(255, 255, 255, 0.06) !important;
+	border-color: rgba(255, 255, 255, 0.24);
+}
+
+#sidebar.iv-sidebar #sidebar-chat-item.selected {
+	border-color: rgba(255, 255, 255, 0.45) !important;
+	background: rgba(255, 255, 255, 0.08) !important;
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+#sidebar.iv-sidebar #sidebar-chat-item.selected::before {
+	content: '';
+	position: absolute;
+	left: 0.35rem;
+	top: 0.45rem;
+	bottom: 0.45rem;
+	width: 4px;
+	border-radius: 9999px;
+	background: var(--iv-accent-gradient);
+}
+
+#sidebar.iv-sidebar #sidebar-user-card {
+	border: 1px solid rgba(255, 255, 255, 0.2);
+	background: rgba(255, 255, 255, 0.03);
+}
+
+#sidebar.iv-sidebar #sidebar-user-card:hover {
+	background: rgba(255, 255, 255, 0.06) !important;
+	border-color: rgba(255, 255, 255, 0.26);
+}
+
+#sidebar.iv-sidebar .iv-user-avatar-ring {
+	display: inline-flex;
+	padding: 2px;
+	border-radius: 9999px;
+	background: var(--iv-accent-gradient);
+	border: 1px solid rgba(255, 255, 255, 0.65);
+	box-shadow: 0 10px 20px rgba(0, 0, 0, 0.28);
+}
+
+#sidebar.iv-sidebar .iv-user-avatar-ring img {
+	display: block;
+	border-radius: 9999px;
+	border: 1px solid rgba(0, 0, 0, 0.35);
+	background: #1e1d1b;
+}
+#sidebar.iv-sidebar .iv-profile-menu,
+.iv-profile-menu {
+	background: var(--iv-popup-bg) !important;
+	border-color: var(--iv-popup-border) !important;
+	color: var(--iv-popup-text) !important;
+	box-shadow: 0 18px 44px rgba(0, 0, 0, 0.35);
+}
+
+.iv-profile-menu hr {
+	border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.iv-profile-menu a,
+.iv-profile-menu button {
+	color: var(--iv-popup-text) !important;
+}
+
+.iv-profile-menu a:hover,
+.iv-profile-menu button:hover {
+	background-color: var(--iv-popup-hover) !important;
+}
+
+.iv-profile-menu .iv-profile-chip {
+	background-color: color-mix(in oklab, var(--iv-popup-hover) 85%, transparent) !important;
+}
+
+.iv-profile-menu .text-gray-900,
+.iv-profile-menu .text-gray-800,
+.iv-profile-menu .text-gray-700,
+.iv-profile-menu .text-gray-600,
+.iv-profile-menu .text-gray-500,
+.iv-profile-menu .text-gray-400,
+.iv-profile-menu .dark\\:text-white,
+.iv-profile-menu .dark\\:text-gray-200,
+.iv-profile-menu .dark\\:text-gray-300,
+.iv-profile-menu .dark\\:text-gray-400,
+.iv-profile-menu .dark\\:text-gray-500 {
+	color: inherit !important;
+}
+
+.iv-popup {
+	background: var(--iv-popup-bg) !important;
+	border-color: var(--iv-popup-border) !important;
+	color: var(--iv-popup-text) !important;
+}
+
+.iv-popup .iv-popup-muted {
+	color: var(--iv-popup-text-muted) !important;
+}
+
+.iv-popup hr,
+.iv-popup .iv-divider {
+	border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.iv-popup a,
+.iv-popup button,
+.iv-popup input,
+.iv-popup textarea,
+.iv-popup select,
+.iv-popup option {
+	color: inherit;
+}
+
+.iv-popup .text-gray-900,
+.iv-popup .text-gray-850,
+.iv-popup .text-gray-800,
+.iv-popup .text-gray-700,
+.iv-popup .dark\\:text-gray-200,
+.iv-popup .dark\\:text-white {
+	color: var(--iv-popup-text) !important;
+}
+
+.iv-popup .text-gray-600,
+.iv-popup .text-gray-500,
+.iv-popup .text-gray-400,
+.iv-popup .text-gray-300,
+.iv-popup .dark\\:text-gray-300,
+.iv-popup .dark\\:text-gray-400,
+.iv-popup .dark\\:text-gray-500,
+.iv-popup .dark\\:text-gray-600 {
+	color: var(--iv-popup-text-muted) !important;
+}
+
+.iv-popup a:hover,
+.iv-popup button:hover {
+	background-color: var(--iv-popup-hover) !important;
+}
+
+.iv-popup input::placeholder,
+.iv-popup textarea::placeholder {
+	color: var(--iv-popup-text-muted);
+}
+
+.iv-tab {
+	color: var(--iv-popup-text-muted) !important;
+	background: var(--iv-popup-surface) !important;
+	border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.iv-tab:hover {
+	background-color: var(--iv-popup-surface-2) !important;
+	color: var(--iv-popup-text) !important;
+}
+
+.iv-tab.iv-tab-active {
+	background-color: var(--iv-popup-active) !important;
+	border-color: rgba(255, 255, 255, 0.18);
+	color: var(--iv-popup-text) !important;
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.iv-icon-btn {
+	color: var(--iv-popup-text-muted) !important;
+	background: var(--iv-popup-surface) !important;
+	border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.iv-icon-btn:hover {
+	color: var(--iv-popup-text) !important;
+	background: var(--iv-popup-surface-2) !important;
+}
+
+.iv-app-sidebar {
+	background: var(--iv-sidebar-bg) !important;
+	border-right: 1px solid var(--iv-sidebar-border);
+	color: var(--iv-sidebar-text);
+}
+
+.iv-app-sidebar .iv-app-sidebar-divider {
+	border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.iv-mini-sidebar {
+	background: var(--iv-sidebar-bg);
+	border-right: 1px solid var(--iv-sidebar-border);
+	color: var(--iv-sidebar-text);
+}
+
+.iv-mini-sidebar a,
+.iv-mini-sidebar button {
+	color: var(--iv-sidebar-text) !important;
+}
+
+.iv-mini-sidebar a:hover,
+.iv-mini-sidebar button:hover {
+	background-color: var(--iv-sidebar-hover) !important;
+}
+
+.iv-admin-shell .iv-admin-nav {
+	background: color-mix(in oklab, var(--iv-popup-bg) 88%, transparent);
+	border-bottom: 1px solid var(--iv-popup-border);
+	color: var(--iv-popup-text);
+}
+
+.iv-admin-shell .iv-admin-tab {
+	color: var(--iv-popup-text-muted) !important;
+	border-radius: 9999px;
+	background: var(--iv-popup-surface) !important;
+	border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.iv-admin-shell .iv-admin-tab:hover {
+	background: var(--iv-popup-surface-2);
+	color: var(--iv-popup-text) !important;
+}
+
+.iv-admin-shell .iv-admin-tab.iv-admin-tab-active {
+	background: var(--iv-popup-active);
+	border-color: rgba(255, 255, 255, 0.18);
+	color: var(--iv-popup-text) !important;
+}
+
+/* Model selector: make search input clearly visible on the popup theme */
+.iv-model-selector-menu #model-search-input {
+	background: #fffaf1 !important;
+	border: 1px solid var(--iv-border) !important;
+	border-radius: 9999px;
+	color: var(--iv-app-text) !important;
+	padding: 0.62rem 0.9rem;
+}
+
+.iv-model-selector-menu #model-search-input:focus {
+	outline: 2px solid color-mix(in oklab, var(--iv-accent) 55%, transparent);
+	outline-offset: 2px;
+}
+
+.iv-model-selector-menu.iv-popup {
+	background:
+		radial-gradient(circle at 100% 0%, rgba(230, 126, 34, 0.12), transparent 36%),
+		color-mix(in oklab, var(--iv-surface-2) 98%, transparent) !important;
+	border: 1px solid color-mix(in oklab, var(--iv-accent) 16%, var(--iv-border)) !important;
+	color: var(--iv-app-text) !important;
+	box-shadow: 0 24px 60px rgba(73, 55, 34, 0.24) !important;
+}
+
+.iv-model-selector-menu.iv-popup .text-gray-900,
+.iv-model-selector-menu.iv-popup .text-gray-850,
+.iv-model-selector-menu.iv-popup .text-gray-800,
+.iv-model-selector-menu.iv-popup .text-gray-700,
+.iv-model-selector-menu.iv-popup .dark\:text-gray-100,
+.iv-model-selector-menu.iv-popup .dark\:text-white {
+	color: var(--iv-app-text) !important;
+}
+
+.iv-model-selector-menu.iv-popup .text-gray-600,
+.iv-model-selector-menu.iv-popup .text-gray-500,
+.iv-model-selector-menu.iv-popup .text-gray-400,
+.iv-model-selector-menu.iv-popup .text-gray-300,
+.iv-model-selector-menu.iv-popup .dark\:text-gray-400,
+.iv-model-selector-menu.iv-popup .dark\:text-gray-500,
+.iv-model-selector-menu.iv-popup .dark\:text-gray-600 {
+	color: var(--iv-app-text-muted) !important;
+}
+
+.iv-model-selector-menu.iv-popup button[role='option'],
+.iv-model-selector-menu.iv-popup button.rounded-button {
+	background: transparent !important;
+	border: 1px solid transparent;
+	color: var(--iv-app-text) !important;
+}
+
+.iv-model-selector-menu.iv-popup button[role='option']:hover,
+.iv-model-selector-menu.iv-popup button[role='option'][data-arrow-selected='true'],
+.iv-model-selector-menu.iv-popup button.rounded-button:hover {
+	background: color-mix(in oklab, var(--iv-accent) 10%, #fffaf1) !important;
+	border-color: color-mix(in oklab, var(--iv-accent) 18%, var(--iv-border));
+	color: var(--iv-app-text) !important;
+}
+
+.iv-model-selector-menu.iv-popup button[role='option'][aria-selected='true'] {
+	background: var(--iv-accent-gradient) !important;
+	border-color: transparent;
+	color: #ffffff !important;
+	box-shadow: 0 10px 20px rgba(192, 57, 43, 0.18);
+}
+
+.iv-model-selector-menu.iv-popup button[role='option'][aria-selected='true'] span,
+.iv-model-selector-menu.iv-popup button[role='option'][aria-selected='true'] div,
+.iv-model-selector-menu.iv-popup button[role='option'][aria-selected='true'] svg {
+	color: #ffffff !important;
+}
+
+.iv-model-selector-menu.iv-popup [aria-pressed='true'] {
+	background: var(--iv-accent-gradient) !important;
+	border-radius: 9999px;
+	color: #ffffff !important;
+	padding-inline: 0.65rem;
+}
+
+.iv-model-selector-menu.iv-popup [aria-pressed='false'] {
+	color: var(--iv-app-text-muted) !important;
+}
+
+#sidebar.iv-sidebar #sidebar-webui-name {
+	color: var(--iv-sidebar-text) !important;
+}
+
+#sidebar.iv-sidebar .text-gray-900,
+#sidebar.iv-sidebar .text-gray-850,
+#sidebar.iv-sidebar .text-gray-800,
+#sidebar.iv-sidebar .text-gray-700,
+#sidebar.iv-sidebar .dark\:text-gray-200,
+#sidebar.iv-sidebar .dark\:text-white {
+	color: var(--iv-sidebar-text) !important;
+}
+
+#sidebar.iv-sidebar .text-gray-600,
+#sidebar.iv-sidebar .text-gray-500,
+#sidebar.iv-sidebar .text-gray-400,
+#sidebar.iv-sidebar .dark\:text-gray-400,
+#sidebar.iv-sidebar .dark\:text-gray-500 {
+	color: var(--iv-sidebar-text-muted) !important;
+}
+
+#sidebar.iv-sidebar a.rounded-lg:hover,
+#sidebar.iv-sidebar a.rounded-xl:hover,
+#sidebar.iv-sidebar a.rounded-2xl:hover,
+#sidebar.iv-sidebar button.rounded-lg:hover,
+#sidebar.iv-sidebar button.rounded-xl:hover,
+#sidebar.iv-sidebar button.rounded-2xl:hover {
+	background-color: var(--iv-sidebar-hover) !important;
+}
+
+#sidebar.iv-sidebar #sidebar-chat-item {
+	color: var(--iv-sidebar-text) !important;
+}
+
+#sidebar.iv-sidebar #sidebar-chat-item:hover {
+	background-color: var(--iv-sidebar-hover) !important;
+}
+
+#sidebar.iv-sidebar #sidebar-chat-item.selected {
+	background-color: var(--iv-sidebar-active) !important;
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+#sidebar.iv-sidebar #sidebar-chat-item-menu {
+	background-image: linear-gradient(to left, rgba(0, 0, 0, 0.55) 80%, transparent) !important;
+}
+
+#sidebar.iv-sidebar .sidebar-bg-gradient-to-t {
+	background: linear-gradient(to top, rgba(0, 0, 0, 0.65) 0%, transparent 70%) !important;
+}
+
+#chat-container {
+	background: transparent;
+	color: var(--iv-app-text);
+}
+
+#chat-pane {
+	padding-inline: clamp(0.75rem, 2vw, 1.5rem);
+}
+
+#messages-container > div {
+	max-width: 980px;
+	width: 100%;
+	margin-inline: auto;
+}
+
+.iv-app-shell #chat-navbar > .flex:first-of-type {
+	width: 100%;
+	max-width: none;
+	margin-inline: 0;
+	padding: 0.6rem 0.35rem 0.75rem 0.75rem;
+	border: 1px solid rgba(224, 216, 204, 0.92);
+	border-top: 0;
+	border-radius: 0 0 1.25rem 1.25rem;
+	background: color-mix(in oklab, var(--iv-surface-2) 90%, transparent);
+	box-shadow: 0 18px 38px rgba(73, 55, 34, 0.12);
+	-webkit-backdrop-filter: blur(18px);
+	backdrop-filter: blur(18px);
+}
+
+.iv-app-shell #chat-navbar > .flex:first-of-type::before {
+	content: 'Choose Model';
+	align-self: center;
+	margin-right: 0.9rem;
+	padding: 0.48rem 0.78rem;
+	border-radius: 9999px;
+	background: color-mix(in oklab, var(--iv-accent) 12%, #fff5ea);
+	border: 1px solid color-mix(in oklab, var(--iv-accent) 24%, var(--iv-border));
+	color: var(--iv-accent);
+	font-size: 0.66rem;
+	font-weight: 800;
+	letter-spacing: 0.1em;
+	line-height: 1;
+	white-space: nowrap;
+}
+
+.iv-app-shell .iv-model-selector-trigger {
+	min-height: 2.35rem;
+	align-items: center;
+	gap: 0.45rem;
+	border: 1px solid var(--iv-border);
+	border-radius: 9999px;
+	background: #fffaf1 !important;
+	color: var(--iv-app-text) !important;
+	padding: 0.52rem 0.82rem !important;
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+	font-weight: 800;
+	letter-spacing: -0.012em;
+}
+
+.iv-app-shell .iv-model-selector-trigger:hover,
+.iv-app-shell [id^='model-selector-'][aria-expanded='true'] .iv-model-selector-trigger {
+	border-color: color-mix(in oklab, var(--iv-accent) 35%, var(--iv-border));
+	box-shadow:
+		0 0 0 3px rgba(212, 80, 42, 0.08),
+		inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+.iv-app-shell .iv-model-selector-trigger svg {
+	color: var(--iv-accent) !important;
+}
+
+.iv-app-shell .flex.flex-col.w-full.items-start + div button {
+	color: var(--iv-app-text-muted) !important;
+	font-weight: 700;
+}
+
+.iv-app-shell .flex.flex-col.w-full.items-start + div button:hover {
+	color: var(--iv-accent) !important;
+}
+
+.iv-app-shell #response-message-model-name {
+	color: var(--iv-app-text) !important;
+	font-weight: 800;
+	letter-spacing: -0.01em;
+}
+
+.iv-app-shell .message-assistant,
+.iv-app-shell .user-message {
+	padding-block: 0.45rem;
+}
+
+.iv-app-shell .chat-user > div > .flex > div,
+.iv-app-shell .user-message .chat-user .rounded-3xl {
+	background: #1c1c1e !important;
+	color: #ffffff !important;
+	border: 1px solid rgba(255, 255, 255, 0.08);
+	border-radius: 1.1rem !important;
+	padding: 0.85rem 1rem !important;
+	box-shadow: 0 14px 28px rgba(28, 28, 30, 0.16);
+}
+
+.iv-app-shell .chat-user,
+.iv-app-shell .chat-user .markdown,
+.iv-app-shell .chat-user .markdown-prose,
+.iv-app-shell .chat-user p,
+.iv-app-shell .chat-user li,
+.iv-app-shell .chat-user code {
+	color: #ffffff !important;
+}
+
+.iv-app-shell #response-content-container {
+	width: fit-content;
+	max-width: min(100%, 900px);
+	background: color-mix(in oklab, var(--iv-surface-2) 94%, transparent);
+	border: 1px solid var(--iv-border);
+	border-radius: 1.1rem;
+	padding: 1rem 1.1rem;
+	box-shadow: 0 16px 34px rgba(73, 55, 34, 0.1);
+	color: var(--iv-app-text);
+}
+
+.iv-app-shell #response-content-container .markdown-prose,
+.iv-app-shell #response-content-container .markdown,
+.iv-app-shell #response-content-container p,
+.iv-app-shell #response-content-container li {
+	color: var(--iv-app-text);
+}
+
+.iv-app-shell .buttons button,
+.iv-app-shell .edit-user-message-button {
+	border-radius: 9999px !important;
+	color: var(--iv-app-text-muted) !important;
+}
+
+.iv-app-shell .buttons button:hover,
+.iv-app-shell .edit-user-message-button:hover {
+	background: rgba(212, 80, 42, 0.11) !important;
+	color: var(--iv-accent) !important;
+}
+
+.iv-app-shell #message-input-container input,
+.iv-app-shell #message-input-container textarea,
+.iv-app-shell #message-input-container .ProseMirror {
+	color: var(--iv-app-text) !important;
+}
+
+.iv-app-shell #message-input-container button:not(#send-message-button) {
+	color: var(--iv-app-text-muted) !important;
+}
+
+.iv-app-shell #message-input-container button:not(#send-message-button):hover {
+	background: rgba(212, 80, 42, 0.1) !important;
+	color: var(--iv-accent) !important;
+}
+
+.iv-app-shell .cm-editor,
+.iv-app-shell .tiptap pre,
+.iv-app-shell .codespan {
+	background: color-mix(in oklab, var(--iv-surface) 76%, #ffffff) !important;
+	border: 1px solid var(--iv-border);
+}
+
+.modal {
+	background: rgba(237, 230, 218, 0.66) !important;
+	-webkit-backdrop-filter: blur(12px);
+	backdrop-filter: blur(12px);
+}
+
+.modal > div {
+	background: color-mix(in oklab, var(--iv-surface-2) 96%, transparent) !important;
+	border: 1px solid var(--iv-border) !important;
+	border-radius: 1.25rem !important;
+	box-shadow: 0 30px 80px rgba(73, 55, 34, 0.22) !important;
+	color: var(--iv-app-text) !important;
+	overflow: hidden;
+}
+
+.modal > div::before {
+	content: 'ACCESS PORTAL';
+	display: inline-flex;
+	margin: 1.25rem 1.25rem 0.5rem;
+	padding: 0.46rem 0.78rem;
+	border-radius: 9999px;
+	background: color-mix(in oklab, var(--iv-accent) 12%, #fff5ea);
+	border: 1px solid color-mix(in oklab, var(--iv-accent) 24%, var(--iv-border));
+	color: var(--iv-accent);
+	font-size: 0.68rem;
+	font-weight: 800;
+	letter-spacing: 0.1em;
+	line-height: 1;
+}
+
+.modal .text-gray-900,
+.modal .text-gray-850,
+.modal .text-gray-800,
+.modal .text-gray-700,
+.modal .dark\:text-white,
+.modal .dark\:text-gray-200 {
+	color: var(--iv-app-text) !important;
+}
+
+.modal .text-gray-600,
+.modal .text-gray-500,
+.modal .text-gray-400,
+.modal .dark\:text-gray-400,
+.modal .dark\:text-gray-500 {
+	color: var(--iv-app-text-muted) !important;
+}
+
+.iv-admin-shell {
+	background:
+		radial-gradient(700px circle at 0% 0%, rgba(230, 126, 34, 0.2), transparent 45%),
+		linear-gradient(rgba(28, 28, 30, 0.09) 1px, transparent 1px),
+		linear-gradient(90deg, rgba(28, 28, 30, 0.09) 1px, transparent 1px), var(--iv-app-bg);
+	background-size:
+		auto,
+		110px 110px,
+		110px 110px,
+		auto;
+	color: var(--iv-app-text);
+}
+
+.iv-admin-shell .iv-admin-nav {
+	background: color-mix(in oklab, var(--iv-surface-2) 84%, transparent) !important;
+	border-bottom: 1px solid var(--iv-border) !important;
+	box-shadow: 0 14px 30px rgba(73, 55, 34, 0.08);
+	color: var(--iv-app-text) !important;
+}
+
+.iv-admin-shell .iv-admin-nav::before {
+	content: 'ADMIN PANEL';
+	padding: 0.45rem 0.72rem;
+	margin: 0.35rem 0.75rem 0.55rem 0.25rem;
+}
+
+.iv-admin-shell .iv-admin-tab {
+	background: color-mix(in oklab, var(--iv-surface) 86%, transparent) !important;
+	border: 1px solid var(--iv-border) !important;
+	color: var(--iv-app-text-muted) !important;
+}
+
+.iv-admin-shell .iv-admin-tab.iv-admin-tab-active,
+.iv-admin-shell .iv-admin-tab:hover {
+	background: var(--iv-accent-gradient) !important;
+	border-color: transparent !important;
+	color: #ffffff !important;
+	box-shadow: 0 10px 20px rgba(192, 57, 43, 0.18);
+}
+
+#auth-page {
+	background:
+		radial-gradient(780px circle at 0% 0%, rgba(230, 126, 34, 0.26), transparent 46%),
+		radial-gradient(520px circle at 8% 8%, rgba(192, 57, 43, 0.14), transparent 48%),
+		linear-gradient(rgba(28, 28, 30, 0.105) 1px, transparent 1px),
+		linear-gradient(90deg, rgba(28, 28, 30, 0.105) 1px, transparent 1px), var(--iv-app-bg) !important;
+	background-size:
+		auto,
+		auto,
+		110px 110px,
+		110px 110px,
+		auto;
+}
+
+#auth-page > .absolute.bg-white,
+#auth-page > .absolute.dark\:bg-black {
+	display: none;
+}
+
+#auth-container > div > div > div {
+	background: color-mix(in oklab, var(--iv-surface-2) 94%, transparent);
+	border: 1px solid var(--iv-border);
+	border-radius: 1.5rem;
+	box-shadow: var(--iv-shadow);
+	padding: 2rem;
+	color: var(--iv-app-text);
+}
+
+#auth-container form::before {
+	content: 'ACCESS PORTAL';
+	display: inline-flex;
+	align-self: center;
+	margin-bottom: 1rem;
+	padding: 0.48rem 0.8rem;
+	border-radius: 9999px;
+	background: color-mix(in oklab, var(--iv-accent) 12%, #fff5ea);
+	border: 1px solid color-mix(in oklab, var(--iv-accent) 24%, var(--iv-border));
+	color: var(--iv-accent);
+	font-size: 0.68rem;
+	font-weight: 800;
+	letter-spacing: 0.1em;
+	line-height: 1;
+}
+
+#auth-container input {
+	background: #fffaf1 !important;
+	border: 1px solid var(--iv-border) !important;
+	border-radius: 9999px;
+	padding: 0.85rem 1rem !important;
+}
+
+#auth-container button[type='submit'],
+#auth-container form + div button,
+#auth-container .flex.flex-col.space-y-2 button {
+	background: var(--iv-accent-gradient) !important;
+	color: #ffffff !important;
+	box-shadow: 0 14px 26px rgba(192, 57, 43, 0.2);
+	border: 0;
 }
 
 /* Position the handle relative to each LI */

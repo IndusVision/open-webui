@@ -2924,7 +2924,7 @@
 								</div>
 							</div>
 						{:else}
-							<div class="flex items-center h-full">
+							<div class="flex h-full w-full items-center justify-center">
 								<Placeholder
 									{history}
 									{selectedModels}

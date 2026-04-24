@@ -1,0 +1,213 @@
+/* IndusVision UI Theme (no functionality changes)
+   Loaded by `src/app.html` at `/static/custom.css` during SvelteKit dev
+   and also mirrored in `backend/open_webui/static/custom.css` for port 8080. */
+
+:root {
+	--iv-app-bg: #f4f6fb;
+	--iv-app-text: #0f172a;
+	--iv-app-text-muted: #64748b;
+
+	--iv-surface: #ffffff;
+	--iv-surface-2: #f1f3f7;
+	--iv-border: rgba(15, 23, 42, 0.08);
+	--iv-shadow: 0 12px 32px rgba(15, 23, 42, 0.1);
+
+	--iv-accent: #fbbf24;
+
+	--iv-sidebar-bg: linear-gradient(180deg, #3f3f3f 0%, #2b2b2b 45%, #1f1f1f 100%);
+	--iv-sidebar-border: rgba(255, 255, 255, 0.1);
+	--iv-sidebar-text: rgba(255, 255, 255, 0.92);
+	--iv-sidebar-text-muted: rgba(255, 255, 255, 0.64);
+	--iv-sidebar-hover: rgba(255, 255, 255, 0.08);
+	--iv-sidebar-active: rgba(0, 0, 0, 0.45);
+}
+
+.dark {
+	--iv-app-bg: #0f1115;
+	--iv-app-text: #e5e7eb;
+	--iv-app-text-muted: #94a3b8;
+
+	--iv-surface: #151922;
+	--iv-surface-2: #10131a;
+	--iv-border: rgba(255, 255, 255, 0.08);
+	--iv-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+
+	--iv-sidebar-bg: linear-gradient(180deg, #2e2e2e 0%, #1f1f1f 45%, #141414 100%);
+	--iv-sidebar-border: rgba(255, 255, 255, 0.08);
+	--iv-sidebar-text: rgba(255, 255, 255, 0.92);
+	--iv-sidebar-text-muted: rgba(255, 255, 255, 0.64);
+	--iv-sidebar-hover: rgba(255, 255, 255, 0.08);
+	--iv-sidebar-active: rgba(0, 0, 0, 0.55);
+}
+
+body {
+	background: var(--iv-app-bg) !important;
+	color: var(--iv-app-text) !important;
+}
+
+.app > div {
+	background:
+		radial-gradient(1000px circle at 0% 0%, rgba(251, 191, 36, 0.14), transparent 45%),
+		radial-gradient(1200px circle at 100% 0%, rgba(99, 102, 241, 0.1), transparent 48%),
+		var(--iv-app-bg) !important;
+	color: var(--iv-app-text) !important;
+}
+
+#sidebar .sidebar-new-chat-icon {
+	background: rgba(0, 0, 0, 0.28) !important;
+	border: 1px solid rgba(255, 255, 255, 0.14) !important;
+	color: rgba(255, 255, 255, 0.92) !important;
+	box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
+#sidebar {
+	background: var(--iv-sidebar-bg) !important;
+	border-right: 1px solid var(--iv-sidebar-border) !important;
+	box-shadow: 6px 0 22px rgba(0, 0, 0, 0.18) !important;
+	color: var(--iv-sidebar-text) !important;
+}
+
+#sidebar #sidebar-webui-name {
+	color: var(--iv-sidebar-text) !important;
+}
+
+#sidebar .text-gray-900,
+#sidebar .text-gray-850,
+#sidebar .text-gray-800,
+#sidebar .text-gray-700,
+#sidebar .dark\:text-gray-200,
+#sidebar .dark\:text-white {
+	color: var(--iv-sidebar-text) !important;
+}
+
+#sidebar .text-gray-600,
+#sidebar .text-gray-500,
+#sidebar .text-gray-400,
+#sidebar .dark\:text-gray-400,
+#sidebar .dark\:text-gray-500 {
+	color: var(--iv-sidebar-text-muted) !important;
+}
+
+#sidebar a.rounded-lg:hover,
+#sidebar a.rounded-xl:hover,
+#sidebar a.rounded-2xl:hover,
+#sidebar button.rounded-lg:hover,
+#sidebar button.rounded-xl:hover,
+#sidebar button.rounded-2xl:hover {
+	background-color: var(--iv-sidebar-hover) !important;
+}
+
+#sidebar #sidebar-chat-item:hover {
+	background-color: var(--iv-sidebar-hover) !important;
+}
+
+#sidebar #sidebar-chat-item.selected {
+	background-color: var(--iv-sidebar-active) !important;
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06) !important;
+}
+
+#sidebar #sidebar-chat-item-menu {
+	background-image: linear-gradient(to left, rgba(0, 0, 0, 0.55) 80%, transparent) !important;
+}
+
+#sidebar .sidebar-bg-gradient-to-t {
+	background: linear-gradient(to top, rgba(0, 0, 0, 0.65) 0%, transparent 70%) !important;
+}
+
+nav.drag-region {
+	-webkit-backdrop-filter: blur(16px);
+	backdrop-filter: blur(16px);
+}
+
+#navbar-bg-gradient-to-b {
+	background: linear-gradient(
+		to bottom,
+		rgba(255, 255, 255, 0.9) 0%,
+		rgba(255, 255, 255, 0.55) 45%,
+		transparent 100%
+	) !important;
+}
+
+.dark #navbar-bg-gradient-to-b {
+	background: linear-gradient(
+		to bottom,
+		rgba(21, 25, 34, 0.92) 0%,
+		rgba(21, 25, 34, 0.55) 45%,
+		transparent 100%
+	) !important;
+}
+
+[id^='model-selector-'][id$='-button'] .iv-model-selector-trigger {
+	padding: 0.55rem 0.75rem !important;
+	border-radius: 0.85rem !important;
+	border: 1px solid var(--iv-border) !important;
+	background: rgba(255, 255, 255, 0.75) !important;
+	box-shadow: 0 10px 22px rgba(15, 23, 42, 0.08) !important;
+}
+
+.dark [id^='model-selector-'][id$='-button'] .iv-model-selector-trigger {
+	background: rgba(21, 25, 34, 0.62) !important;
+}
+
+.iv-model-selector-menu {
+	border: 1px solid var(--iv-border) !important;
+	background: rgba(255, 255, 255, 0.92) !important;
+	-webkit-backdrop-filter: blur(14px);
+	backdrop-filter: blur(14px);
+}
+
+.dark .iv-model-selector-menu {
+	background: rgba(21, 25, 34, 0.92) !important;
+}
+
+.iv-model-selector-menu #model-search-input {
+	padding: 0.45rem 0.6rem !important;
+	border-radius: 0.75rem !important;
+	background: rgba(15, 23, 42, 0.04) !important;
+}
+
+.dark .iv-model-selector-menu #model-search-input {
+	background: rgba(255, 255, 255, 0.06) !important;
+}
+
+#message-input-container {
+	background: rgba(255, 255, 255, 0.92) !important;
+	border-color: var(--iv-border) !important;
+	box-shadow: var(--iv-shadow) !important;
+	-webkit-backdrop-filter: blur(10px);
+	backdrop-filter: blur(10px);
+}
+
+.dark #message-input-container {
+	background: rgba(21, 25, 34, 0.86) !important;
+}
+
+.waterfall {
+	background: rgba(255, 255, 255, 0.72) !important;
+	border: 1px solid var(--iv-border) !important;
+	box-shadow: 0 10px 22px rgba(15, 23, 42, 0.08) !important;
+}
+
+.waterfall:hover {
+	background: rgba(255, 255, 255, 0.88) !important;
+}
+
+.dark .waterfall {
+	background: rgba(21, 25, 34, 0.58) !important;
+	box-shadow: 0 12px 26px rgba(0, 0, 0, 0.35) !important;
+}
+
+.iv-landing {
+	filter: drop-shadow(0 22px 60px rgba(15, 23, 42, 0.08));
+}
+
+.iv-landing .text-gray-800,
+.iv-landing .text-gray-700 {
+	color: var(--iv-app-text) !important;
+}
+
+.iv-landing .text-gray-500,
+.iv-landing .text-gray-400 {
+	color: var(--iv-app-text-muted) !important;
+}
+

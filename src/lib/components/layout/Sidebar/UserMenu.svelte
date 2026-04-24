@@ -18,9 +18,9 @@
 	import Map from '$lib/components/icons/Map.svelte';
 	import Keyboard from '$lib/components/icons/Keyboard.svelte';
 	import ShortcutsModal from '$lib/components/chat/ShortcutsModal.svelte';
-	import Settings from '$lib/components/icons/Settings.svelte';
-	import Code from '$lib/components/icons/Code.svelte';
-	import UserGroup from '$lib/components/icons/UserGroup.svelte';
+	import Cog6 from '$lib/components/icons/Cog6.svelte';
+	import CommandLine from '$lib/components/icons/CommandLine.svelte';
+	import UserBadgeCheck from '$lib/components/icons/UserBadgeCheck.svelte';
 	import SignOut from '$lib/components/icons/SignOut.svelte';
 	import FaceSmile from '$lib/components/icons/FaceSmile.svelte';
 	import UserStatusModal from './UserStatusModal.svelte';
@@ -83,7 +83,7 @@
 
 	<div slot="content">
 		<div
-			class="{className} rounded-2xl px-1 py-1 border border-gray-100 dark:border-gray-800 z-50 bg-white dark:bg-gray-850 dark:text-white shadow-lg text-sm"
+			class="{className} iv-profile-menu rounded-2xl px-1 py-1 border border-gray-100 dark:border-gray-800 z-50 bg-white dark:bg-gray-850 dark:text-white shadow-lg text-sm"
 		>
 			{#if profile}
 				<div class=" flex gap-3.5 w-full p-2.5 items-center">
@@ -125,7 +125,7 @@
 				{#if $user?.status_emoji || $user?.status_message}
 					<div class="mx-1">
 						<button
-							class="mb-1 w-full gap-2 px-2.5 py-1.5 rounded-xl bg-gray-50 dark:text-white dark:bg-gray-900/50 text-black transition text-xs flex items-center"
+							class="iv-profile-chip mb-1 w-full gap-2 px-2.5 py-1.5 rounded-xl transition text-xs flex items-center"
 							type="button"
 							on:click={() => {
 								show = false;
@@ -176,7 +176,7 @@
 				{:else}
 					<div class="mx-1">
 						<button
-							class="mb-1 w-full px-3 py-1.5 gap-1 rounded-xl bg-gray-50 dark:text-white dark:bg-gray-900/50 text-black transition text-xs flex items-center justify-center"
+							class="iv-profile-chip mb-1 w-full px-3 py-1.5 gap-1 rounded-xl transition text-xs flex items-center justify-center"
 							type="button"
 							on:click={() => {
 								show = false;
@@ -209,7 +209,7 @@
 				}}
 			>
 				<div class=" self-center mr-3">
-					<Settings className="w-5 h-5" strokeWidth="1.5" />
+					<Cog6 className="w-5 h-5" strokeWidth="1.5" />
 				</div>
 				<div class=" self-center truncate">{$i18n.t('Settings')}</div>
 			</button>
@@ -254,7 +254,7 @@
 					}}
 				>
 					<div class=" self-center mr-3">
-						<Code className="size-5" strokeWidth="1.5" />
+						<CommandLine className="size-5" strokeWidth="1.5" />
 					</div>
 					<div class=" self-center truncate">{$i18n.t('Playground')}</div>
 				</a>
@@ -276,7 +276,7 @@
 					}}
 				>
 					<div class=" self-center mr-3">
-						<UserGroup className="w-5 h-5" strokeWidth="1.5" />
+						<UserBadgeCheck className="w-5 h-5" strokeWidth="1.5" />
 					</div>
 					<div class=" self-center truncate">{$i18n.t('Admin Panel')}</div>
 				</a>

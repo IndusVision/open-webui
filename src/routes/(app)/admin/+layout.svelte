@@ -28,11 +28,11 @@
 
 {#if loaded}
 	<div
-		class=" flex flex-col h-screen max-h-[100dvh] flex-1 transition-width duration-200 ease-in-out {$showSidebar
+		class="iv-admin-shell flex flex-col h-screen max-h-[100dvh] flex-1 transition-width duration-200 ease-in-out {$showSidebar
 			? 'md:max-w-[calc(100%-var(--sidebar-width))]'
 			: ' md:max-w-[calc(100%-49px)]'}  w-full max-w-full"
 	>
-		<nav class="   px-2.5 pt-1.5 backdrop-blur-xl drag-region select-none">
+		<nav class="iv-admin-nav px-2.5 pt-1.5 backdrop-blur-xl drag-region select-none">
 			<div class=" flex items-center gap-1">
 				{#if $mobile}
 					<div class="{$showSidebar ? 'md:hidden' : ''} flex flex-none items-center self-end">
@@ -61,43 +61,43 @@
 					>
 						<a
 							draggable="false"
-							class="min-w-fit p-1.5 {$page.url.pathname.includes('/admin/users')
-								? ''
-								: 'text-gray-300 dark:text-gray-600 hover:text-gray-700 dark:hover:text-white'} transition select-none"
+							class="iv-admin-tab min-w-fit p-1.5 transition select-none {$page.url.pathname.includes('/admin/users')
+								? 'iv-admin-tab-active'
+								: ''}"
 							href="/admin">{$i18n.t('Users')}</a
 						>
 
 						{#if $config?.features.enable_admin_analytics ?? true}
 							<a
 								draggable="false"
-								class="min-w-fit p-1.5 {$page.url.pathname.includes('/admin/analytics')
-									? ''
-									: 'text-gray-300 dark:text-gray-600 hover:text-gray-700 dark:hover:text-white'} transition select-none"
+								class="iv-admin-tab min-w-fit p-1.5 transition select-none {$page.url.pathname.includes('/admin/analytics')
+									? 'iv-admin-tab-active'
+									: ''}"
 								href="/admin/analytics">{$i18n.t('Analytics')}</a
 							>
 						{/if}
 
 						<a
 							draggable="false"
-							class="min-w-fit p-1.5 {$page.url.pathname.includes('/admin/evaluations')
-								? ''
-								: 'text-gray-300 dark:text-gray-600 hover:text-gray-700 dark:hover:text-white'} transition select-none"
+							class="iv-admin-tab min-w-fit p-1.5 transition select-none {$page.url.pathname.includes('/admin/evaluations')
+								? 'iv-admin-tab-active'
+								: ''}"
 							href="/admin/evaluations">{$i18n.t('Evaluations')}</a
 						>
 
 						<a
 							draggable="false"
-							class="min-w-fit p-1.5 {$page.url.pathname.includes('/admin/functions')
-								? ''
-								: 'text-gray-300 dark:text-gray-600 hover:text-gray-700 dark:hover:text-white'} transition select-none"
+							class="iv-admin-tab min-w-fit p-1.5 transition select-none {$page.url.pathname.includes('/admin/functions')
+								? 'iv-admin-tab-active'
+								: ''}"
 							href="/admin/functions">{$i18n.t('Functions')}</a
 						>
 
 						<a
 							draggable="false"
-							class="min-w-fit p-1.5 {$page.url.pathname.includes('/admin/settings')
-								? ''
-								: 'text-gray-300 dark:text-gray-600 hover:text-gray-700 dark:hover:text-white'} transition select-none"
+							class="iv-admin-tab min-w-fit p-1.5 transition select-none {$page.url.pathname.includes('/admin/settings')
+								? 'iv-admin-tab-active'
+								: ''}"
 							href="/admin/settings">{$i18n.t('Settings')}</a
 						>
 					</div>

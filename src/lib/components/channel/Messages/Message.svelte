@@ -238,10 +238,10 @@
 				>
 					{#if message?.reply_to_message?.meta?.model_id}
 						<img
-							src={`${WEBUI_API_BASE_URL}/models/model/profile/image?id=${message.reply_to_message.meta.model_id}`}
+							src="/assets/images/chatbot_logo.png"
 							alt={message.reply_to_message.meta.model_name ??
 								message.reply_to_message.meta.model_id}
-							class="size-4 ml-0.5 rounded-full object-cover"
+							class="size-4 ml-0.5 rounded-full object-contain"
 							on:error={(e) => {
 								e.currentTarget.src = '/favicon.png';
 							}}
@@ -278,9 +278,9 @@
 				{#if showUserProfile}
 					{#if message?.meta?.model_id}
 						<img
-							src={`${WEBUI_API_BASE_URL}/models/model/profile/image?id=${message.meta.model_id}`}
+							src="/assets/images/chatbot_logo.png"
 							alt={message.meta.model_name ?? message.meta.model_id}
-							class="size-8 translate-y-1 ml-0.5 object-cover rounded-full"
+							class="size-8 translate-y-1 ml-0.5 object-contain rounded-full"
 							on:error={(e) => {
 								e.currentTarget.src = '/favicon.png';
 							}}

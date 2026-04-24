@@ -59,6 +59,7 @@
 	import ChannelItem from './Sidebar/ChannelItem.svelte';
 	import PencilSquare from '../icons/PencilSquare.svelte';
 	import Search from '../icons/Search.svelte';
+	import Grid from '../icons/Grid.svelte';
 	import SearchModal from './SearchModal.svelte';
 	import FolderModal from './Sidebar/Folders/FolderModal.svelte';
 	import Sidebar from '../icons/Sidebar.svelte';
@@ -691,7 +692,7 @@
 
 {#if !$mobile && !$showSidebar}
 	<div
-		class=" pt-[7px] pb-2 px-2 flex flex-col justify-between text-black dark:text-white hover:bg-gray-50/30 dark:hover:bg-gray-950/30 h-full z-10 transition-all border-e-[0.5px] border-gray-50 dark:border-gray-850/30"
+		class="iv-mini-sidebar pt-[7px] pb-2 px-2 flex flex-col justify-between h-full z-10 transition-all border-e-[0.5px]"
 		id="sidebar"
 	>
 		<button
@@ -711,13 +712,16 @@
 							: 'cursor-[e-resize]'}"
 						aria-label={$showSidebar ? $i18n.t('Close Sidebar') : $i18n.t('Open Sidebar')}
 					>
-						<div class=" self-center flex items-center justify-center size-9">
+						<div
+							class=" self-center flex items-center justify-center size-9 text-[color:var(--iv-accent-strong)] dark:text-[color:var(--iv-accent)]"
+						>
 							<img
-								src="{WEBUI_BASE_URL}/static/favicon.png"
 								class="sidebar-new-chat-icon size-6 rounded-full group-hover:hidden"
 								alt=""
+								aria-hidden="true"
+								draggable="false"
+								src="/assets/images/chatbot_logo.png"
 							/>
-
 							<Sidebar className="size-5 hidden group-hover:flex" />
 						</div>
 					</button>
@@ -740,7 +744,9 @@
 							}}
 							aria-label={$i18n.t('New Chat')}
 						>
-							<div class=" self-center flex items-center justify-center size-9">
+							<div
+								class=" self-center flex items-center justify-center size-9 text-[color:var(--iv-accent-strong)] dark:text-[color:var(--iv-accent)]"
+							>
 								<PencilSquare className="size-4.5" />
 							</div>
 						</a>
@@ -760,7 +766,9 @@
 							draggable="false"
 							aria-label={$i18n.t('Search')}
 						>
-							<div class=" self-center flex items-center justify-center size-9">
+							<div
+								class=" self-center flex items-center justify-center size-9 text-[color:var(--iv-accent-strong)] dark:text-[color:var(--iv-accent)]"
+							>
 								<Search className="size-4.5" />
 							</div>
 						</button>
@@ -783,7 +791,9 @@
 								draggable="false"
 								aria-label={$i18n.t('Notes')}
 							>
-								<div class=" self-center flex items-center justify-center size-9">
+								<div
+									class=" self-center flex items-center justify-center size-9 text-[color:var(--iv-accent-strong)] dark:text-[color:var(--iv-accent)]"
+								>
 									<Note className="size-4.5" />
 								</div>
 							</a>
@@ -807,21 +817,10 @@
 								aria-label={$i18n.t('Workspace')}
 								draggable="false"
 							>
-								<div class=" self-center flex items-center justify-center size-9">
-									<svg
-										xmlns="http://www.w3.org/2000/svg"
-										fill="none"
-										viewBox="0 0 24 24"
-										stroke-width="1.5"
-										stroke="currentColor"
-										class="size-4.5"
-									>
-										<path
-											stroke-linecap="round"
-											stroke-linejoin="round"
-											d="M13.5 16.875h3.375m0 0h3.375m-3.375 0V13.5m0 3.375v3.375M6 10.5h2.25a2.25 2.25 0 0 0 2.25-2.25V6a2.25 2.25 0 0 0-2.25-2.25H6A2.25 2.25 0 0 0 3.75 6v2.25A2.25 2.25 0 0 0 6 10.5Zm0 9.75h2.25A2.25 2.25 0 0 0 10.5 18v-2.25a2.25 2.25 0 0 0-2.25-2.25H6a2.25 2.25 0 0 0-2.25 2.25V18A2.25 2.25 0 0 0 6 20.25Zm9.75-9.75H18a2.25 2.25 0 0 0 2.25-2.25V6A2.25 2.25 0 0 0 18 3.75h-2.25A2.25 2.25 0 0 0 13.5 6v2.25a2.25 2.25 0 0 0 2.25 2.25Z"
-										/>
-									</svg>
+								<div
+									class=" self-center flex items-center justify-center size-9 text-[color:var(--iv-accent-strong)] dark:text-[color:var(--iv-accent)]"
+								>
+									<Grid className="size-4.5" strokeWidth="1.75" />
 								</div>
 							</a>
 						</Tooltip>
@@ -883,8 +882,8 @@
 	<div
 		bind:this={navElement}
 		id="sidebar"
-		class="h-screen max-h-[100dvh] min-h-screen select-none {$showSidebar
-			? `${$mobile ? 'bg-gray-50 dark:bg-gray-950' : 'bg-gray-50/70 dark:bg-gray-950/70'} z-50`
+		class="h-screen max-h-[100dvh] min-h-screen select-none iv-sidebar {$showSidebar
+			? 'z-50'
 			: ' bg-transparent z-0 '} {$isApp
 			? `ml-[4.5rem] md:ml-0 `
 			: ' transition-all duration-300 '} shrink-0 text-gray-900 dark:text-gray-200 text-sm fixed top-0 left-0 overflow-x-hidden
@@ -900,26 +899,23 @@
 			<div
 				class="sidebar px-[0.5625rem] pt-2 pb-1.5 flex justify-between space-x-1 text-gray-600 dark:text-gray-400 sticky top-0 z-10 -mb-3"
 			>
-				<a
-					class="flex items-center rounded-xl size-8.5 h-full justify-center hover:bg-gray-100/50 dark:hover:bg-gray-850/50 transition no-drag-region"
-					href="/"
-					draggable="false"
-					on:click={newChatHandler}
-				>
-					<img
-						crossorigin="anonymous"
-						src="{WEBUI_BASE_URL}/static/favicon.png"
-						class="sidebar-new-chat-icon size-6 rounded-full"
-						alt=""
-					/>
-				</a>
-
-				<a href="/" class="flex flex-1 px-1.5" on:click={newChatHandler}>
+				<a href="/" class="flex flex-1 px-1.5 flex-col items-start" on:click={newChatHandler}>
+					<!-- <div class="iv-sidebar-badge">{$i18n.t('')}</div> -->
 					<div
 						id="sidebar-webui-name"
-						class=" self-center font-medium text-gray-850 dark:text-white font-primary"
+						class="self-center font-medium text-gray-850 dark:text-white font-primary flex items-center gap-2"
 					>
-						{$WEBUI_NAME}
+						<img
+							src="{WEBUI_BASE_URL}/assets/images/chatbot_logo.png"
+							class="size-6 object-contain shrink-0"
+							alt="logo"
+							draggable="false"
+						/>
+						<span aria-label="IndusVision">
+							<span class="text-white">Indus</span><span class="text-[color:var(--iv-accent)]"
+								>Vision</span
+							>
+						</span>
 					</div>
 				</a>
 				<Tooltip
@@ -927,6 +923,7 @@
 					placement="bottom"
 				>
 					<button
+						id="sidebar-toggle-button"
 						class="flex rounded-xl size-8.5 justify-center items-center hover:bg-gray-100/50 dark:hover:bg-gray-850/50 transition {isWindows
 							? 'cursor-pointer'
 							: 'cursor-[w-resize]'}"
@@ -1033,20 +1030,7 @@
 								aria-label={$i18n.t('Workspace')}
 							>
 								<div class="self-center">
-									<svg
-										xmlns="http://www.w3.org/2000/svg"
-										fill="none"
-										viewBox="0 0 24 24"
-										stroke-width="2"
-										stroke="currentColor"
-										class="size-4.5"
-									>
-										<path
-											stroke-linecap="round"
-											stroke-linejoin="round"
-											d="M13.5 16.875h3.375m0 0h3.375m-3.375 0V13.5m0 3.375v3.375M6 10.5h2.25a2.25 2.25 0 0 0 2.25-2.25V6a2.25 2.25 0 0 0-2.25-2.25H6A2.25 2.25 0 0 0 3.75 6v2.25A2.25 2.25 0 0 0 6 10.5Zm0 9.75h2.25A2.25 2.25 0 0 0 10.5 18v-2.25a2.25 2.25 0 0 0-2.25-2.25H6a2.25 2.25 0 0 0-2.25 2.25V18A2.25 2.25 0 0 0 6 20.25Zm9.75-9.75H18a2.25 2.25 0 0 0 2.25-2.25V6A2.25 2.25 0 0 0 18 3.75h-2.25A2.25 2.25 0 0 0 13.5 6v2.25a2.25 2.25 0 0 0 2.25 2.25Z"
-										/>
-									</svg>
+									<Grid className="size-4.5" strokeWidth="2" />
 								</div>
 
 								<div class="flex self-center translate-y-[0.5px]">
@@ -1414,15 +1398,18 @@
 							}}
 						>
 							<div
+								id="sidebar-user-card"
 								class=" flex items-center rounded-2xl py-2 px-1.5 w-full hover:bg-gray-100/50 dark:hover:bg-gray-900/50 transition"
 							>
-								<div class=" self-center mr-3 relative">
-									<img
-										src={`${WEBUI_API_BASE_URL}/users/${$user?.id}/profile/image`}
-										class=" size-7 object-cover rounded-full"
-										alt={$i18n.t('Open User Profile Menu')}
-										aria-label={$i18n.t('Open User Profile Menu')}
-									/>
+								<div class="self-center mr-3 relative">
+									<div class="iv-user-avatar-ring">
+										<img
+											src={`${WEBUI_API_BASE_URL}/users/${$user?.id}/profile/image`}
+											class="size-7 object-cover rounded-full"
+											alt={$i18n.t('Open User Profile Menu')}
+											aria-label={$i18n.t('Open User Profile Menu')}
+										/>
+									</div>
 
 									{#if $config?.features?.enable_user_status}
 										<div class="absolute -bottom-0.5 -right-0.5">

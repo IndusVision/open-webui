@@ -41,7 +41,6 @@
 	import Eye from '$lib/components/icons/Eye.svelte';
 	import CheckCircle from '$lib/components/icons/CheckCircle.svelte';
 	import Minus from '$lib/components/icons/Minus.svelte';
-	import { WEBUI_API_BASE_URL, WEBUI_BASE_URL } from '$lib/constants';
 	import { goto } from '$app/navigation';
 
 	import Dropdown from '$lib/components/common/Dropdown.svelte';
@@ -593,9 +592,9 @@
 											: 'opacity-50 dark:opacity-50'} "
 									>
 										<img
-											src={`${WEBUI_API_BASE_URL}/models/model/profile/image?id=${model.id}`}
+											src="/assets/images/chatbot_logo.png"
 											alt="modelfile profile"
-											class=" rounded-full w-full h-auto object-cover"
+											class=" rounded-full w-full h-auto object-contain"
 											on:error={(e) => {
 												e.target.src = '/favicon.png';
 											}}

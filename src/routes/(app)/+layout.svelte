@@ -394,7 +394,7 @@
 {#if $user}
 	<div class="app relative">
 		<div
-			class=" text-gray-700 dark:text-gray-100 bg-white dark:bg-gray-900 h-screen max-h-[100dvh] overflow-auto flex flex-row justify-end"
+			class="iv-app-shell text-[color:var(--iv-app-text)] h-screen max-h-[100dvh] overflow-auto flex flex-row justify-end"
 		>
 			{#if !['user', 'admin'].includes($user?.role)}
 				<AccountPending />
@@ -456,17 +456,21 @@
 
 				<Sidebar />
 
-				{#if loaded}
-					<slot />
-				{:else}
-					<div
-						class="w-full flex-1 h-full flex items-center justify-center {$showSidebar
-							? '  md:max-w-[calc(100%-var(--sidebar-width))]'
-							: ' '}"
-					>
-						<Spinner className="size-5" />
+				<div
+					class="iv-main-frame w-full flex-1 h-full {$showSidebar
+						? 'md:max-w-[calc(100%-var(--sidebar-width))]'
+						: ''}"
+				>
+					<div class="iv-main-surface w-full h-full">
+						{#if loaded}
+							<slot />
+						{:else}
+							<div class="w-full h-full flex items-center justify-center">
+								<Spinner className="size-5" />
+							</div>
+						{/if}
 					</div>
-				{/if}
+				</div>
 			{/if}
 		</div>
 	</div>

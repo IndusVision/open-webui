@@ -414,7 +414,7 @@
 		id="model-selector-{id}-button"
 	>
 		<div
-			class="flex w-full text-left px-0.5 bg-transparent truncate {triggerClassName} justify-between {($settings?.highContrastMode ??
+			class="iv-model-selector-trigger flex w-full text-left px-0.5 bg-transparent truncate {triggerClassName} justify-between {($settings?.highContrastMode ??
 			false)
 				? 'dark:placeholder-gray-100 placeholder-gray-800'
 				: 'placeholder-gray-400'}"
@@ -451,9 +451,9 @@
 					<div {...wrapperProps}>
 						<div
 							{...props}
-							class="{props.class} z-40 {$mobile
+							class="{props.class} iv-model-selector-menu iv-popup z-40 {$mobile
 								? `w-full`
-								: `${className}`} max-w-[calc(100vw-1rem)] justify-start rounded-2xl bg-white dark:bg-gray-850 dark:text-white shadow-lg outline-hidden"
+								: `${className}`} max-w-[calc(100vw-1rem)] justify-start rounded-2xl shadow-lg outline-hidden"
 							transition:flyAndScale
 						>
 							<slot>
@@ -501,7 +501,7 @@
 								<div class="px-2">
 									{#if tags && items.filter((item) => !(item.model?.info?.meta?.hidden ?? false)).length > 0}
 										<div
-											class=" flex w-full bg-white dark:bg-gray-850 overflow-x-auto scrollbar-none font-[450] mb-0.5"
+											class="flex w-full bg-transparent overflow-x-auto scrollbar-none font-[450] mb-0.5"
 											on:wheel={(e) => {
 												if (e.deltaY !== 0) {
 													e.preventDefault();
