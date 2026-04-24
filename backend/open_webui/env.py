@@ -285,10 +285,19 @@ STATIC_DIR = Path(os.getenv('STATIC_DIR', OPEN_WEBUI_DIR / 'static'))
 
 FONTS_DIR = Path(os.getenv('FONTS_DIR', OPEN_WEBUI_DIR / 'static' / 'fonts'))
 
-FRONTEND_BUILD_DIR = Path(os.getenv('FRONTEND_BUILD_DIR', BASE_DIR / 'build')).resolve()
+_frontend_build_dir_env = os.getenv('FRONTEND_BUILD_DIR')
 
-if FROM_INIT_PY:
-    FRONTEND_BUILD_DIR = Path(os.getenv('FRONTEND_BUILD_DIR', OPEN_WEBUI_DIR / 'frontend')).resolve()
+if _frontend_build_dir_env:
+    FRONTEND_BUILD_DIR = Path(_frontend_build_dir_env).resolve()
+elif FROM_INIT_PY:
+    # When running from the Python package entrypoint (`open-webui serve`),
+    # default to OPEN_WEBUI_DIR/frontend, but fall back to the repo build dir
+    # when present (common for local source checkouts).
+    _pkg_frontend_dir = (OPEN_WEBUI_DIR / 'frontend').resolve()
+    _repo_frontend_dir = (BASE_DIR / 'build').resolve()
+    FRONTEND_BUILD_DIR = _pkg_frontend_dir if _pkg_frontend_dir.exists() else _repo_frontend_dir
+else:
+    FRONTEND_BUILD_DIR = (BASE_DIR / 'build').resolve()
 
 ####################################
 # Database
