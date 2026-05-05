@@ -78,6 +78,7 @@ from open_webui.routers import (
     pipelines,
     tasks,
     auths,
+    apps,
     channels,
     chats,
     notes,
@@ -1499,6 +1500,7 @@ app.include_router(configs.router, prefix='/api/v1/configs', tags=['configs'])
 
 app.include_router(auths.router, prefix='/api/v1/auths', tags=['auths'])
 app.include_router(users.router, prefix='/api/v1/users', tags=['users'])
+app.include_router(apps.router, prefix='/api/v1/apps', tags=['apps'])
 
 
 app.include_router(channels.router, prefix='/api/v1/channels', tags=['channels'])

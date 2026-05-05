@@ -3,18 +3,20 @@
    and also mirrored in `backend/open_webui/static/custom.css` for port 8080. */
 
 :root {
-	--iv-app-bg: #f4f6fb;
-	--iv-app-text: #0f172a;
-	--iv-app-text-muted: #64748b;
+	--iv-app-bg: #e4dacb;
+	--iv-app-text: #1c1c1e;
+	--iv-app-text-muted: #746b61;
 
-	--iv-surface: #ffffff;
-	--iv-surface-2: #f1f3f7;
-	--iv-border: rgba(15, 23, 42, 0.08);
-	--iv-shadow: 0 12px 32px rgba(15, 23, 42, 0.1);
+	--iv-surface: #ece4d8;
+	--iv-surface-2: #f4ecdf;
+	--iv-border: #d4cabc;
+	--iv-shadow: 0 24px 60px rgba(73, 55, 34, 0.14);
 
-	--iv-accent: #fbbf24;
+	--iv-accent: #131314;
 
-	--iv-sidebar-bg: linear-gradient(180deg, #3f3f3f 0%, #2b2b2b 45%, #1f1f1f 100%);
+	--iv-sidebar-bg:
+		radial-gradient(circle at 0% 0%, rgba(60, 50, 47, 0.38), transparent 34%),
+		linear-gradient(180deg, #342c2a 0%, #27272b 46%, #17181b 100%);
 	--iv-sidebar-border: rgba(255, 255, 255, 0.1);
 	--iv-sidebar-text: rgba(255, 255, 255, 0.92);
 	--iv-sidebar-text-muted: rgba(255, 255, 255, 0.64);
@@ -32,7 +34,9 @@
 	--iv-border: rgba(255, 255, 255, 0.08);
 	--iv-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
 
-	--iv-sidebar-bg: linear-gradient(180deg, #2e2e2e 0%, #1f1f1f 45%, #141414 100%);
+	--iv-sidebar-bg:
+		radial-gradient(circle at 0% 0%, rgba(60, 50, 47, 0.38), transparent 34%),
+		linear-gradient(180deg, #342c2a 0%, #27272b 46%, #17181b 100%);
 	--iv-sidebar-border: rgba(255, 255, 255, 0.08);
 	--iv-sidebar-text: rgba(255, 255, 255, 0.92);
 	--iv-sidebar-text-muted: rgba(255, 255, 255, 0.64);
@@ -47,8 +51,8 @@ body {
 
 .app > div {
 	background:
-		radial-gradient(1000px circle at 0% 0%, rgba(251, 191, 36, 0.14), transparent 45%),
-		radial-gradient(1200px circle at 100% 0%, rgba(99, 102, 241, 0.1), transparent 48%),
+		radial-gradient(1000px circle at 0% 0%, rgba(31, 31, 31, 0.18), transparent 45%),
+		radial-gradient(1200px circle at 100% 0%, rgba(73, 55, 34, 0.08), transparent 48%),
 		var(--iv-app-bg) !important;
 	color: var(--iv-app-text) !important;
 }
@@ -62,7 +66,7 @@ body {
 
 #sidebar {
 	background: var(--iv-sidebar-bg) !important;
-	border-right: 1px solid var(--iv-sidebar-border) !important;
+	border-right: 0 !important;
 	box-shadow: 6px 0 22px rgba(0, 0, 0, 0.18) !important;
 	color: var(--iv-sidebar-text) !important;
 }
@@ -210,4 +214,3 @@ nav.drag-region {
 .iv-landing .text-gray-400 {
 	color: var(--iv-app-text-muted) !important;
 }
-

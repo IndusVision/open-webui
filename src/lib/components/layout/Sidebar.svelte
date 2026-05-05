@@ -60,12 +60,14 @@
 	import PencilSquare from '../icons/PencilSquare.svelte';
 	import Search from '../icons/Search.svelte';
 	import Grid from '../icons/Grid.svelte';
+	import AppNotification from '../icons/AppNotification.svelte';
 	import SearchModal from './SearchModal.svelte';
 	import FolderModal from './Sidebar/Folders/FolderModal.svelte';
 	import Sidebar from '../icons/Sidebar.svelte';
 	import PinnedModelList from './Sidebar/PinnedModelList.svelte';
 	import Note from '../icons/Note.svelte';
 	import { slide } from 'svelte/transition';
+	import { cubicOut } from 'svelte/easing';
 	import HotkeyHint from '../common/HotkeyHint.svelte';
 
 	const BREAKPOINT = 768;
@@ -74,6 +76,7 @@
 
 	let navElement;
 	let shiftKey = false;
+	let desktopSidebarClosing = false;
 
 	let selectedChatId = null;
 	let showCreateChannel = false;
@@ -89,6 +92,7 @@
 	let showPinnedModels = false;
 	let showChannels = false;
 	let showFolders = false;
+	$: showRestrictedSidebarActions = $user?.role !== 'user';
 
 	let folders = {};
 	let folderRegistry = {};
@@ -388,6 +392,7 @@
 
 	const MIN_WIDTH = 220;
 	const MAX_WIDTH = 480;
+	const MINI_WIDTH = 49;
 
 	let isResizing = false;
 
@@ -418,6 +423,30 @@
 
 		sidebarWidth.set(newSidebarWidth);
 		document.documentElement.style.setProperty('--sidebar-width', `${newSidebarWidth}px`);
+	};
+
+	const sidebarTransition = (node: HTMLElement, params: { duration?: number } = {}) => {
+		const duration = params.duration ?? 240;
+
+		if (typeof window !== 'undefined' && window.innerWidth < BREAKPOINT) {
+			return slide(node, { duration: 250, axis: 'x' });
+		}
+
+		const width = Number.parseFloat(getComputedStyle(node).width) || $sidebarWidth || 260;
+		const range = Math.max(width - MINI_WIDTH, 0);
+
+		return {
+			duration,
+			easing: cubicOut,
+			css: (t: number) => {
+				const currentWidth = MINI_WIDTH + range * t;
+				return `
+					width: ${currentWidth}px;
+					flex-basis: ${currentWidth}px;
+					opacity: ${Math.min(1, 0.35 + t)};
+				`;
+			}
+		};
 	};
 
 	onMount(() => {
@@ -690,7 +719,7 @@
 	}}
 />
 
-{#if !$mobile && !$showSidebar}
+{#if !$mobile && !$showSidebar && !desktopSidebarClosing}
 	<div
 		class="iv-mini-sidebar pt-[7px] pb-2 px-2 flex flex-col justify-between h-full z-10 transition-all border-e-[0.5px]"
 		id="sidebar"
@@ -716,13 +745,13 @@
 							class=" self-center flex items-center justify-center size-9 text-[color:var(--iv-accent-strong)] dark:text-[color:var(--iv-accent)]"
 						>
 							<img
-								class="sidebar-new-chat-icon size-6 rounded-full group-hover:hidden"
+								class="hidden"
 								alt=""
 								aria-hidden="true"
 								draggable="false"
 								src="/assets/images/chatbot_logo.png"
 							/>
-							<Sidebar className="size-5 hidden group-hover:flex" />
+							<Sidebar className="size-5 flex" />
 						</div>
 					</button>
 				</Tooltip>
@@ -753,29 +782,31 @@
 					</Tooltip>
 				</div>
 
-				<div>
-					<Tooltip content={$i18n.t('Search')} placement="right">
-						<button
-							class=" cursor-pointer flex rounded-xl hover:bg-gray-100 dark:hover:bg-gray-850 transition group"
-							on:click={(e) => {
-								e.stopImmediatePropagation();
-								e.preventDefault();
+				{#if showRestrictedSidebarActions}
+					<div>
+						<Tooltip content={$i18n.t('Search')} placement="right">
+							<button
+								class=" cursor-pointer flex rounded-xl hover:bg-gray-100 dark:hover:bg-gray-850 transition group"
+								on:click={(e) => {
+									e.stopImmediatePropagation();
+									e.preventDefault();
 
-								showSearch.set(true);
-							}}
-							draggable="false"
-							aria-label={$i18n.t('Search')}
-						>
-							<div
-								class=" self-center flex items-center justify-center size-9 text-[color:var(--iv-accent-strong)] dark:text-[color:var(--iv-accent)]"
+									showSearch.set(true);
+								}}
+								draggable="false"
+								aria-label={$i18n.t('Search')}
 							>
-								<Search className="size-4.5" />
-							</div>
-						</button>
-					</Tooltip>
-				</div>
+								<div
+									class=" self-center flex items-center justify-center size-9 text-[color:var(--iv-accent-strong)] dark:text-[color:var(--iv-accent)]"
+								>
+									<Search className="size-4.5" />
+								</div>
+							</button>
+						</Tooltip>
+					</div>
+				{/if}
 
-				{#if ($config?.features?.enable_notes ?? false) && ($user?.role === 'admin' || ($user?.permissions?.features?.notes ?? true))}
+				{#if showRestrictedSidebarActions && ($config?.features?.enable_notes ?? false) && ($user?.role === 'admin' || ($user?.permissions?.features?.notes ?? true))}
 					<div class="">
 						<Tooltip content={$i18n.t('Notes')} placement="right">
 							<a
@@ -801,7 +832,7 @@
 					</div>
 				{/if}
 
-				{#if $user?.role === 'admin' || $user?.permissions?.workspace?.models || $user?.permissions?.workspace?.knowledge || $user?.permissions?.workspace?.prompts || $user?.permissions?.workspace?.tools}
+				{#if showRestrictedSidebarActions && ($user?.role === 'admin' || $user?.permissions?.workspace?.models || $user?.permissions?.workspace?.knowledge || $user?.permissions?.workspace?.prompts || $user?.permissions?.workspace?.tools)}
 					<div class="">
 						<Tooltip content={$i18n.t('Workspace')} placement="right">
 							<a
@@ -826,6 +857,30 @@
 						</Tooltip>
 					</div>
 				{/if}
+
+				<div class="">
+					<Tooltip content="Apps" placement="right">
+						<a
+							class=" cursor-pointer flex rounded-xl hover:bg-gray-100 dark:hover:bg-gray-850 transition group"
+							href="/apps"
+							on:click={async (e) => {
+								e.stopImmediatePropagation();
+								e.preventDefault();
+
+								goto('/apps');
+								itemClickHandler();
+							}}
+							aria-label="Apps"
+							draggable="false"
+						>
+							<div
+								class=" self-center flex items-center justify-center size-9 text-[color:var(--iv-accent-strong)] dark:text-[color:var(--iv-accent)]"
+							>
+								<AppNotification className="size-4.5" strokeWidth="1.75" />
+							</div>
+						</a>
+					</Tooltip>
+				</div>
 			</div>
 		</button>
 
@@ -888,7 +943,18 @@
 			? `ml-[4.5rem] md:ml-0 `
 			: ' transition-all duration-300 '} shrink-0 text-gray-900 dark:text-gray-200 text-sm fixed top-0 left-0 overflow-x-hidden
         "
-		transition:slide={{ duration: 250, axis: 'x' }}
+		transition:sidebarTransition={{ duration: 240 }}
+		on:introstart={() => {
+			desktopSidebarClosing = false;
+		}}
+		on:outrostart={() => {
+			if (!$mobile) {
+				desktopSidebarClosing = true;
+			}
+		}}
+		on:outroend={() => {
+			desktopSidebarClosing = false;
+		}}
 		data-state={$showSidebar}
 	>
 		<div
@@ -977,28 +1043,30 @@
 						</a>
 					</div>
 
-					<div class="px-[0.4375rem] flex justify-center text-gray-800 dark:text-gray-200">
-						<button
-							id="sidebar-search-button"
-							class="group grow flex items-center space-x-3 rounded-2xl px-2.5 py-2 hover:bg-gray-100 dark:hover:bg-gray-900 transition outline-none"
-							on:click={() => {
-								showSearch.set(true);
-							}}
-							draggable="false"
-							aria-label={$i18n.t('Search')}
-						>
-							<div class="self-center">
-								<Search strokeWidth="2" className="size-4.5" />
-							</div>
+					{#if showRestrictedSidebarActions}
+						<div class="px-[0.4375rem] flex justify-center text-gray-800 dark:text-gray-200">
+							<button
+								id="sidebar-search-button"
+								class="group grow flex items-center space-x-3 rounded-2xl px-2.5 py-2 hover:bg-gray-100 dark:hover:bg-gray-900 transition outline-none"
+								on:click={() => {
+									showSearch.set(true);
+								}}
+								draggable="false"
+								aria-label={$i18n.t('Search')}
+							>
+								<div class="self-center">
+									<Search strokeWidth="2" className="size-4.5" />
+								</div>
 
-							<div class="flex flex-1 self-center translate-y-[0.5px]">
-								<div class=" self-center text-sm font-primary">{$i18n.t('Search')}</div>
-							</div>
-							<HotkeyHint name="search" className=" group-hover:visible invisible" />
-						</button>
-					</div>
+								<div class="flex flex-1 self-center translate-y-[0.5px]">
+									<div class=" self-center text-sm font-primary">{$i18n.t('Search')}</div>
+								</div>
+								<HotkeyHint name="search" className=" group-hover:visible invisible" />
+							</button>
+						</div>
+					{/if}
 
-					{#if ($config?.features?.enable_notes ?? false) && ($user?.role === 'admin' || ($user?.permissions?.features?.notes ?? true))}
+					{#if showRestrictedSidebarActions && ($config?.features?.enable_notes ?? false) && ($user?.role === 'admin' || ($user?.permissions?.features?.notes ?? true))}
 						<div class="px-[0.4375rem] flex justify-center text-gray-800 dark:text-gray-200">
 							<a
 								id="sidebar-notes-button"
@@ -1019,7 +1087,7 @@
 						</div>
 					{/if}
 
-					{#if $user?.role === 'admin' || $user?.permissions?.workspace?.models || $user?.permissions?.workspace?.knowledge || $user?.permissions?.workspace?.prompts || $user?.permissions?.workspace?.tools}
+					{#if showRestrictedSidebarActions && ($user?.role === 'admin' || $user?.permissions?.workspace?.models || $user?.permissions?.workspace?.knowledge || $user?.permissions?.workspace?.prompts || $user?.permissions?.workspace?.tools)}
 						<div class="px-[0.4375rem] flex justify-center text-gray-800 dark:text-gray-200">
 							<a
 								id="sidebar-workspace-button"
@@ -1039,6 +1107,27 @@
 							</a>
 						</div>
 					{/if}
+
+					<div class="px-[0.4375rem] flex justify-center text-gray-800 dark:text-gray-200">
+						<a
+							id="sidebar-apps-button"
+							class="grow flex items-center space-x-3 rounded-2xl px-2.5 py-2 hover:bg-gray-100 dark:hover:bg-gray-900 transition"
+							href="/apps"
+							on:click={itemClickHandler}
+							draggable="false"
+							aria-label="Apps"
+						>
+							<div class="self-center">
+								<AppNotification className="size-4.5" strokeWidth="2" />
+							</div>
+
+							<div class="flex flex-1 self-center translate-y-[0.5px]">
+								<div class=" self-center text-sm font-primary">Apps</div>
+							</div>
+
+							<div class="iv-sidebar-badge">New</div>
+						</a>
+					</div>
 				</div>
 
 				{#if ($models ?? []).length > 0 && (($settings?.pinnedModels ?? []).length > 0 || $config?.default_pinned_models)}
@@ -1089,7 +1178,7 @@
 					</Folder>
 				{/if}
 
-				{#if $config?.features?.enable_folders && ($user?.role === 'admin' || ($user?.permissions?.features?.folders ?? true))}
+				{#if showRestrictedSidebarActions && $config?.features?.enable_folders && ($user?.role === 'admin' || ($user?.permissions?.features?.folders ?? true))}
 					<Folder
 						id="sidebar-folders"
 						bind:open={showFolders}
