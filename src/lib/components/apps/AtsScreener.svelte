@@ -3,17 +3,14 @@
 	import { page } from '$app/stores';
 	import {
 		analyzeAtsApp,
-		clearAtsRuns,
-		deleteAtsRun,
 		getAtsRuns,
 		getAppById as getAppByIdRequest,
-		updateApp as updateAppRequest,
 		type AtsAnalysisResult,
 		type AtsAnalysisRun,
 		type AtsCandidateResult
 	} from '$lib/apis/apps';
 	import { getFileById, uploadFile } from '$lib/apis/files';
-	import { models, user } from '$lib/stores';
+	import { models } from '$lib/stores';
 	import { onMount } from 'svelte';
 	import ArrowLeft from '$lib/components/icons/ArrowLeft.svelte';
 	import DocumentArrowUp from '$lib/components/icons/DocumentArrowUp.svelte';
@@ -42,15 +39,15 @@
 	let atsError = '';
 	let jdFileName = '';
 	let analysisRuns: AtsAnalysisRun[] = [];
-	let selectedRunId = '';
 	let jobDescription = '';
+	let outputFormat: 'ranked' | 'detailed' = 'ranked';
+	let viewedActionCandidate: CandidateRow | null = null;
+	let actionDialogStyle = '--action-origin-x: 50vw; --action-origin-y: 50vh;';
 
 	let candidates: CandidateRow[] = [];
 
 	let resumes: ResumeItem[] = [];
 	let analysisSummary = 'Upload resumes and run analysis to generate a summary.';
-	let analysisQuestion = 'What should I review first?';
-	let analysisAnswer = 'Upload a job description and resumes, then run analysis.';
 
 	$: availableModels = ($models ?? []).map((model) => ({
 		value: model.id,
@@ -59,11 +56,47 @@
 	$: modelLabel =
 		availableModels.find((model) => model.value === selectedModel)?.label || selectedModel || app.modelId;
 	$: candidateCount = candidates.length || resumes.length;
-	$: savedAtLabel = selectedRunId
-		? new Date((analysisRuns.find((run) => run.id === selectedRunId)?.created_at ?? 0) * 1000).toLocaleString()
-		: '';
+	$: canAnalyse = jobDescription.trim().length > 0 && resumes.length > 0 && !isAnalysing;
+	$: canExport = candidates.length > 0;
 
 	const getToken = () => (typeof localStorage === 'undefined' ? '' : (localStorage.token ?? ''));
+
+	const getResumePayload = async () => {
+		const payload = await Promise.all(
+			resumes.map(async (resume) => {
+				if (resume.content?.trim() || !resume.id) {
+					return {
+						id: resume.id,
+						name: resume.name,
+						content: resume.content
+					};
+				}
+
+				try {
+					const stored = await getFileById(getToken(), resume.id);
+					return {
+						id: resume.id,
+						name: resume.name,
+						content: stored?.data?.content ?? resume.content
+					};
+				} catch (error) {
+					console.error(error);
+					return {
+						id: resume.id,
+						name: resume.name,
+						content: resume.content
+					};
+				}
+			})
+		);
+
+		resumes = resumes.map((resume, index) => ({
+			...resume,
+			content: payload[index]?.content ?? resume.content
+		}));
+
+		return payload;
+	};
 
 	const loadApp = async () => {
 		const appId = $page.url.searchParams.get('app') ?? defaultAtsApp.id;
@@ -81,6 +114,7 @@
 	};
 
 	const applyAnalysisResult = (result: AtsAnalysisResult, runResumes = resumes) => {
+		viewedActionCandidate = null;
 		candidates = result.candidates.map((candidate) => ({
 			...candidate,
 			initials: initialsForName(candidate.name),
@@ -98,8 +132,6 @@
 			};
 		});
 		analysisSummary = result.summary;
-		analysisQuestion = result.question;
-		analysisAnswer = result.answer;
 	};
 
 	const loadAnalysisRuns = async (restoreLatest = false) => {
@@ -117,21 +149,6 @@
 		await loadApp();
 		await loadAnalysisRuns(true);
 	});
-
-	const saveModel = async () => {
-		app = { ...app, modelId: selectedModel, updatedAt: Date.now() };
-
-		if ($user?.role === 'admin') {
-			try {
-				app = await updateAppRequest(getToken(), app.id, app);
-			} catch (error) {
-				console.error(error);
-			}
-		}
-
-		const apps = loadApps();
-		saveApps([app, ...apps.filter((item) => item.id !== app.id)]);
-	};
 
 	const readFallbackText = async (file: File) => {
 		try {
@@ -198,8 +215,6 @@
 		resumes = uploadedResumes;
 		candidates = [];
 		analysisSummary = 'Resumes uploaded. Run analysis to rank candidates against the job description.';
-		analysisQuestion = 'What should I review first?';
-		analysisAnswer = 'Start by running the ATS analysis after confirming the job description text.';
 		isUploadingResume = false;
 		resumeFileInput.value = '';
 	};
@@ -224,7 +239,6 @@
 			.toUpperCase() || 'CA';
 
 	const selectRun = (run: AtsAnalysisRun) => {
-		selectedRunId = run.id;
 		selectedModel = run.model_id;
 		jobDescription = run.job_description;
 		const runResumes = run.resumes.map((resume) => ({
@@ -234,6 +248,167 @@
 			tone: 'violet' as const
 		}));
 		applyAnalysisResult(run.result, runResumes);
+	};
+
+	const viewAction = (candidate: CandidateRow, event: MouseEvent) => {
+		const button = event.currentTarget as HTMLElement;
+		const rect = button.getBoundingClientRect();
+		actionDialogStyle = `--action-origin-x: ${rect.left + rect.width / 2}px; --action-origin-y: ${
+			rect.top + rect.height / 2
+		}px;`;
+		viewedActionCandidate = candidate;
+	};
+
+	const getExportTimestamp = () => new Date().toISOString().replace(/[:.]/g, '-');
+
+	const downloadBlob = (blob: Blob, filename: string) => {
+		const url = URL.createObjectURL(blob);
+		const link = document.createElement('a');
+		link.href = url;
+		link.download = filename;
+		document.body.appendChild(link);
+		link.click();
+		link.remove();
+		URL.revokeObjectURL(url);
+	};
+
+	const csvValue = (value: string | number | undefined) =>
+		`"${String(value ?? '').replace(/"/g, '""')}"`;
+
+	const exportCsv = () => {
+		if (!canExport) {
+			atsError = 'Run analysis before exporting candidate results.';
+			return;
+		}
+
+		const headers = ['Rank', 'Candidate', 'Role', 'Score', 'Key strengths', 'Gaps', 'Action'];
+		const rows = candidates.map((candidate) => [
+			candidate.rank,
+			candidate.name,
+			candidate.role,
+			candidate.score,
+			candidate.strengths,
+			candidate.gaps,
+			candidate.action
+		]);
+		const csv = [headers, ...rows].map((row) => row.map(csvValue).join(',')).join('\n');
+		downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `ats-results-${getExportTimestamp()}.csv`);
+	};
+
+	const exportPdf = async () => {
+		if (!canExport) {
+			atsError = 'Run analysis before exporting candidate results.';
+			return;
+		}
+
+		const { jsPDF } = await import('jspdf');
+		const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+		const pageWidth = doc.internal.pageSize.getWidth();
+		const pageHeight = doc.internal.pageSize.getHeight();
+		const margin = 42;
+		const contentWidth = pageWidth - margin * 2;
+		let y = margin;
+
+		const addText = (text: string, size = 10, isBold = false, spacing = 14, width = contentWidth) => {
+			doc.setFont('helvetica', isBold ? 'bold' : 'normal');
+			doc.setFontSize(size);
+			const lines = doc.splitTextToSize(text || '-', width);
+			for (const line of lines) {
+				if (y > pageHeight - margin) {
+					doc.addPage();
+					y = margin;
+				}
+				doc.text(line, margin, y);
+				y += spacing;
+			}
+		};
+
+		const ensurePageSpace = (height: number) => {
+			if (y + height > pageHeight - margin) {
+				doc.addPage();
+				y = margin;
+			}
+		};
+
+		const tableColumns = [
+			{ label: 'Rank', key: 'rank', width: 34 },
+			{ label: 'Candidate', key: 'candidate', width: 86 },
+			{ label: 'Role', key: 'role', width: 78 },
+			{ label: 'Score', key: 'score', width: 42 },
+			{ label: 'Key strengths', key: 'strengths', width: 126 },
+			{ label: 'Gaps', key: 'gaps', width: 86 },
+			{ label: 'Action', key: 'action', width: 58 }
+		] as const;
+
+		const drawTableHeader = () => {
+			ensurePageSpace(24);
+			let x = margin;
+			doc.setFillColor(229, 242, 251);
+			doc.setDrawColor(176, 198, 214);
+			doc.rect(margin, y, contentWidth, 24, 'FD');
+			doc.setFont('helvetica', 'bold');
+			doc.setFontSize(8);
+			tableColumns.forEach((column) => {
+				doc.text(column.label, x + 4, y + 15);
+				x += column.width;
+			});
+			y += 24;
+		};
+
+		const drawCandidateTable = () => {
+			drawTableHeader();
+			doc.setFont('helvetica', 'normal');
+			doc.setFontSize(8);
+
+			candidates.forEach((candidate) => {
+				const row = {
+					rank: String(candidate.rank),
+					candidate: candidate.name,
+					role: candidate.role,
+					score: `${candidate.score}/100`,
+					strengths: candidate.strengths,
+					gaps: candidate.gaps,
+					action: candidate.action
+				};
+				const cellLines = tableColumns.map((column) =>
+					doc.splitTextToSize(row[column.key] || '-', column.width - 8)
+				);
+				const rowHeight = Math.max(28, Math.max(...cellLines.map((lines) => lines.length)) * 10 + 12);
+
+				if (y + rowHeight > pageHeight - margin) {
+					doc.addPage();
+					y = margin;
+					drawTableHeader();
+				}
+
+				let x = margin;
+				doc.setDrawColor(214, 202, 186);
+				doc.rect(margin, y, contentWidth, rowHeight);
+				cellLines.forEach((lines, index) => {
+					const column = tableColumns[index];
+					if (index > 0) {
+						doc.line(x, y, x, y + rowHeight);
+					}
+					doc.text(lines, x + 4, y + 12, {
+						maxWidth: column.width - 8,
+						lineHeightFactor: 1.15
+					});
+					x += column.width;
+				});
+				y += rowHeight;
+			});
+		};
+
+		addText(app.name, 18, true, 22);
+		addText(`Model: ${modelLabel}`, 10, false, 16);
+		addText(`Generated: ${new Date().toLocaleString()}`, 10, false, 18);
+		addText('Analysis summary', 12, true, 18);
+		addText(analysisSummary, 10, false, 16);
+		y += 12;
+		addText('Candidate results', 12, true, 18);
+		drawCandidateTable();
+
+		doc.save(`ats-results-${getExportTimestamp()}.pdf`);
 	};
 
 	const runAnalysis = async () => {
@@ -253,16 +428,11 @@
 			const result = await analyzeAtsApp(getToken(), app.id, {
 				jobDescription,
 				modelId: selectedModel,
-				resumes: resumes.map((resume) => ({
-					id: resume.id,
-					name: resume.name,
-					content: resume.content
-				})),
+				resumes: await getResumePayload(),
 				allowFallback: false
 			});
 
 			applyAnalysisResult(result);
-			selectedRunId = result.run_id ?? '';
 			await loadAnalysisRuns();
 		} catch (error) {
 			console.error(error);
@@ -274,99 +444,6 @@
 		} finally {
 			isAnalysing = false;
 		}
-	};
-
-	const deleteRun = async (run: AtsAnalysisRun) => {
-		try {
-			await deleteAtsRun(getToken(), app.id, run.id);
-			analysisRuns = analysisRuns.filter((item) => item.id !== run.id);
-			if (selectedRunId === run.id) {
-				selectedRunId = '';
-			}
-		} catch (error) {
-			console.error(error);
-			atsError = typeof error === 'string' ? error : 'Unable to delete analysis run.';
-		}
-	};
-
-	const clearRuns = async () => {
-		try {
-			await clearAtsRuns(getToken(), app.id);
-			analysisRuns = [];
-			selectedRunId = '';
-		} catch (error) {
-			console.error(error);
-			atsError = typeof error === 'string' ? error : 'Unable to clear analysis runs.';
-		}
-	};
-
-	const downloadTextFile = (filename: string, content: string, type: string) => {
-		const blob = new Blob([content], { type });
-		const url = URL.createObjectURL(blob);
-		const link = document.createElement('a');
-		link.href = url;
-		link.download = filename;
-		link.click();
-		URL.revokeObjectURL(url);
-	};
-
-	const exportCsv = () => {
-		const rows = [
-			['Rank', 'Candidate', 'Score', 'Strengths', 'Gaps', 'Action'],
-			...candidates.map((candidate) => [
-				candidate.rank,
-				candidate.name,
-				candidate.score,
-				candidate.strengths,
-				candidate.gaps,
-				candidate.action
-			])
-		];
-		const csv = rows
-			.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','))
-			.join('\n');
-		downloadTextFile('ats-analysis.csv', csv, 'text/csv;charset=utf-8');
-	};
-
-	const exportPdf = () => {
-		const report = `
-			<html>
-				<head>
-					<title>ATS Analysis</title>
-					<style>
-						body { font-family: Arial, sans-serif; padding: 28px; color: #111; }
-						h1 { margin-bottom: 4px; }
-						table { width: 100%; border-collapse: collapse; margin-top: 18px; }
-						th, td { border: 1px solid #ddd; padding: 8px; text-align: left; font-size: 12px; }
-						th { background: #f4f4f4; }
-						.summary { margin-top: 18px; padding: 12px; background: #eef6ff; }
-					</style>
-				</head>
-				<body>
-					<h1>${app.name}</h1>
-					<p>Model: ${modelLabel}</p>
-					<table>
-						<thead><tr><th>Rank</th><th>Candidate</th><th>Score</th><th>Strengths</th><th>Gaps</th><th>Action</th></tr></thead>
-						<tbody>
-							${candidates
-								.map(
-									(candidate) =>
-										`<tr><td>${candidate.rank}</td><td>${candidate.name}</td><td>${candidate.score}/100</td><td>${candidate.strengths}</td><td>${candidate.gaps}</td><td>${candidate.action}</td></tr>`
-								)
-								.join('')}
-						</tbody>
-					</table>
-					<div class="summary"><strong>Analysis summary</strong><p>${analysisSummary}</p></div>
-				</body>
-			</html>`;
-		const printWindow = window.open('', '_blank');
-		if (!printWindow) {
-			downloadTextFile('ats-analysis.html', report, 'text/html;charset=utf-8');
-			return;
-		}
-		printWindow.document.write(report);
-		printWindow.document.close();
-		printWindow.print();
 	};
 </script>
 
@@ -395,7 +472,10 @@
 			<section>
 				<h2>Job description</h2>
 				<p>{jdFileName ? jdFileName : 'Paste or upload a JD to begin'}</p>
-				<textarea bind:value={jobDescription}></textarea>
+				<textarea
+					bind:value={jobDescription}
+					placeholder="Paste role responsibilities, required skills, experience, and must-have qualifications..."
+				></textarea>
 				<input
 					class="sr-only"
 					type="file"
@@ -448,8 +528,8 @@
 					<h2>{app.name}</h2>
 					<p>Ranked by overall fit score</p>
 				</div>
-				<button on:click={runAnalysis} disabled={isAnalysing}>
-					{isAnalysing ? 'Analysing...' : 'Re-analyse'}
+				<button on:click={runAnalysis} disabled={!canAnalyse}>
+					{isAnalysing ? 'Analysing...' : candidates.length ? 'Re-analyse' : 'Analyse candidates'}
 				</button>
 			</div>
 
@@ -457,121 +537,153 @@
 				<div class="iv-error-banner">{atsError}</div>
 			{/if}
 
+			<section class="iv-output-card" aria-label="Output format">
+				<div>
+					<h2>Output format</h2>
+					<p>Choose how the ATS results appear on this screen.</p>
+				</div>
+				<div class="iv-output-toggle">
+					<button
+						class:active={outputFormat === 'ranked'}
+						on:click={() => (outputFormat = 'ranked')}
+					>
+						Ranked table
+					</button>
+					<button
+						class:active={outputFormat === 'detailed'}
+						on:click={() => (outputFormat = 'detailed')}
+					>
+						Detailed report
+					</button>
+				</div>
+			</section>
+
+			<section class="iv-export-card" aria-label="Export results">
+				<div>
+					<h2>Export</h2>
+					<p>Download the current ATS analysis results.</p>
+				</div>
+				<div class="iv-export-actions">
+					<button on:click={exportPdf} disabled={!canExport}>Export PDF</button>
+					<button on:click={exportCsv} disabled={!canExport}>Export CSV</button>
+				</div>
+			</section>
+
 			<section class="iv-results-card">
 				<div class="iv-section-row">
-					<h2>Screening results</h2>
-					<span>Ranked by overall fit score</span>
+					<h2>{outputFormat === 'ranked' ? 'Screening results' : 'Detailed report'}</h2>
+					<span>{outputFormat === 'ranked' ? 'Ranked by overall fit score' : 'Candidate fit breakdown'}</span>
 				</div>
 
-				<div class="iv-table">
-					<div class="iv-table-head">
-						<span>Candidate</span>
-						<span>Score</span>
-						<span>Key strengths</span>
-						<span>Gaps</span>
-						<span>Action</span>
-					</div>
-
-					{#each candidates as candidate}
-						<div class="iv-table-row">
-							<div class="candidate">
-								<span class="rank">{candidate.rank}</span>
-								<span class="avatar {candidate.tone}">{candidate.initials}</span>
-								<div>
-									<strong>{candidate.name}</strong>
-									<small>{candidate.role}</small>
-								</div>
-							</div>
-							<span class="score {candidate.tone}">{candidate.score}/100</span>
-							<span>{candidate.strengths}</span>
-							<span>{candidate.gaps}</span>
-							<button class:primary={candidate.rank === 1}>{candidate.action}</button>
+				{#if outputFormat === 'ranked'}
+					<div class="iv-table">
+						<div class="iv-table-head">
+							<span>Candidate</span>
+							<span>Score</span>
+							<span>Key strengths</span>
+							<span>Gaps</span>
+							<span>Action</span>
 						</div>
-					{/each}
-					{#if candidates.length === 0}
-						<div class="iv-empty-results">Upload resumes and run analysis to generate ranked results.</div>
-					{/if}
-				</div>
+
+						{#each candidates as candidate}
+							<div class="iv-table-row">
+								<div class="candidate">
+									<span class="rank">{candidate.rank}</span>
+									<span class="avatar {candidate.tone}">{candidate.initials}</span>
+									<div>
+										<strong>{candidate.name}</strong>
+										<small>{candidate.role}</small>
+									</div>
+								</div>
+								<span class="score {candidate.tone}">{candidate.score}/100</span>
+								<span>{candidate.strengths}</span>
+								<span>{candidate.gaps}</span>
+								<button
+									class="iv-view-action"
+									class:primary={candidate.rank === 1}
+									aria-label={`View recommended action for ${candidate.name}`}
+									on:click={(event) => viewAction(candidate, event)}
+								>
+									View
+								</button>
+							</div>
+						{/each}
+						{#if candidates.length === 0}
+							<div class="iv-empty-results">Upload resumes and run analysis to generate ranked results.</div>
+						{/if}
+					</div>
+				{:else}
+					<div class="iv-detailed-report">
+						{#each candidates as candidate}
+							<article>
+								<div class="candidate">
+									<span class="rank">{candidate.rank}</span>
+									<span class="avatar {candidate.tone}">{candidate.initials}</span>
+									<div>
+										<strong>{candidate.name}</strong>
+										<small>{candidate.role}</small>
+									</div>
+								</div>
+								<span class="score {candidate.tone}">{candidate.score}/100</span>
+								<div>
+									<strong>Key strengths</strong>
+									<p>{candidate.strengths}</p>
+								</div>
+								<div>
+									<strong>Gaps</strong>
+									<p>{candidate.gaps}</p>
+								</div>
+								<button
+									class="iv-view-action"
+									class:primary={candidate.rank === 1}
+									aria-label={`View recommended action for ${candidate.name}`}
+									on:click={(event) => viewAction(candidate, event)}
+								>
+									View
+								</button>
+							</article>
+						{/each}
+						{#if candidates.length === 0}
+							<div class="iv-empty-results">Upload resumes and run analysis to generate a detailed report.</div>
+						{/if}
+					</div>
+				{/if}
 			</section>
 
 			<section class="iv-summary-card">
 				<strong>Analysis summary</strong>
 				<p>{analysisSummary}</p>
 			</section>
-
-			<section class="iv-chat-history">
-				<h2>Chat history</h2>
-				<div>{analysisQuestion}</div>
-				<p>{analysisAnswer}</p>
-			</section>
 		</main>
-
-		<aside class="iv-settings-panel">
-			<h2>Settings</h2>
-			<label>
-				<span>Model</span>
-				<select bind:value={selectedModel} on:change={saveModel}>
-					{#if availableModels.length === 0}
-						<option value={selectedModel}>{selectedModel}</option>
-					{:else}
-						{#each availableModels as model}
-							<option value={model.value}>{model.label}</option>
-						{/each}
-					{/if}
-				</select>
-			</label>
-
-			<div class="iv-run-history">
-				<h3>Recent analyses</h3>
-				{#if analysisRuns.length === 0}
-					<p>No saved runs yet</p>
-				{:else}
-					{#each analysisRuns as run}
-						<div class="iv-run-item" class:active={selectedRunId === run.id}>
-							<button on:click={() => selectRun(run)}>
-								<span>{new Date(run.created_at * 1000).toLocaleDateString()}</span>
-								<strong>{run.result?.candidates?.[0]?.name ?? 'Analysis run'}</strong>
-							</button>
-							<button class="delete" aria-label="Delete analysis run" on:click={() => deleteRun(run)}>
-								Delete
-							</button>
-						</div>
-					{/each}
-					<button class="iv-clear-runs" on:click={clearRuns}>Clear history</button>
-				{/if}
-				{#if savedAtLabel}
-					<small>Loaded {savedAtLabel}</small>
-				{/if}
-			</div>
-
-			<div class="iv-weights">
-				<h3>Scoring weights</h3>
-				<div><span>Technical fit</span><strong>100%</strong></div>
-				<div><span>Experience</span><strong>80%</strong></div>
-				<div><span>Domain match</span><strong>90%</strong></div>
-				<div><span>Leadership</span><strong>70%</strong></div>
-			</div>
-
-			<div class="iv-output">
-				<h3>Output format</h3>
-				<button class="active">Ranked table</button>
-				<button>Detailed report</button>
-			</div>
-
-			<div class="iv-output">
-				<h3>Export</h3>
-				<button on:click={exportPdf} disabled={candidates.length === 0}>Export PDF</button>
-				<button on:click={exportCsv} disabled={candidates.length === 0}>Export CSV</button>
-			</div>
-
-			<div class="iv-checks">
-				<h3>Applied restrictions</h3>
-				<label><input type="checkbox" checked /> Model selected</label>
-				<label><input type="checkbox" checked /> No export by default</label>
-				<label><input type="checkbox" checked /> Rate limited</label>
-			</div>
-		</aside>
 	</div>
+
+	{#if viewedActionCandidate}
+		<div
+			class="iv-action-backdrop"
+			role="presentation"
+			on:click={() => (viewedActionCandidate = null)}
+		>
+			<section
+				class="iv-action-dialog"
+				role="dialog"
+				aria-modal="true"
+				aria-label="Recommended action"
+				style={actionDialogStyle}
+				on:click|stopPropagation
+			>
+				<div class="iv-section-row">
+					<div>
+						<h2>Recommended action</h2>
+						<p>{viewedActionCandidate.name} - {viewedActionCandidate.score}/100</p>
+					</div>
+					<button class="iv-icon-button" aria-label="Close action details" on:click={() => (viewedActionCandidate = null)}>
+						x
+					</button>
+				</div>
+				<p class="iv-action-text">{viewedActionCandidate.action}</p>
+			</section>
+		</div>
+	{/if}
 </div>
 
 <style>
@@ -604,10 +716,12 @@
 
 	.iv-icon-button,
 	.iv-share-button,
-	.iv-results-banner button,
-	.iv-table-row button,
-	.iv-upload-button,
-	.iv-output button {
+		.iv-results-banner button,
+		.iv-table-row button,
+		.iv-detailed-report button,
+		.iv-upload-button,
+		.iv-output-toggle button,
+		.iv-export-actions button {
 		border: 1px solid var(--iv-border);
 		border-radius: 0.72rem;
 		background: color-mix(in oklab, var(--iv-surface-2) 92%, transparent);
@@ -629,6 +743,7 @@
 		background: var(--iv-accent-gradient);
 		color: white;
 		padding: 0.65rem 1.1rem;
+		box-shadow: 0 0.8rem 1.6rem rgba(8, 118, 90, 0.16);
 	}
 
 	.iv-app-mark {
@@ -703,18 +818,16 @@
 
 	.iv-ats-grid {
 		display: grid;
-		grid-template-columns: minmax(260px, 320px) minmax(520px, 1fr) minmax(240px, 280px);
+		grid-template-columns: minmax(260px, 320px) minmax(560px, 1fr);
 		min-height: calc(100% - 4.1rem);
 	}
 
 	.iv-input-panel,
-	.iv-results-panel,
-	.iv-settings-panel {
+	.iv-results-panel {
 		padding: 1rem;
 	}
 
-	.iv-input-panel,
-	.iv-settings-panel {
+	.iv-input-panel {
 		background: color-mix(in oklab, var(--iv-surface) 74%, transparent);
 	}
 
@@ -722,21 +835,24 @@
 		border-right: 1px solid var(--iv-border);
 	}
 
-	.iv-settings-panel {
-		border-left: 1px solid var(--iv-border);
-	}
-
 	.iv-input-panel section,
+	.iv-output-card,
+	.iv-export-card,
 	.iv-results-card,
-	.iv-summary-card,
-	.iv-chat-history,
-	.iv-settings-panel {
+	.iv-summary-card {
 		display: grid;
 		gap: 0.75rem;
 	}
 
-	textarea,
-	select {
+	.iv-input-panel section {
+		border: 1px solid var(--iv-border);
+		border-radius: 1rem;
+		background: color-mix(in oklab, var(--iv-surface-2) 88%, transparent);
+		padding: 1rem;
+		box-shadow: 0 1rem 2rem rgba(48, 39, 29, 0.035);
+	}
+
+	textarea {
 		width: 100%;
 		border: 1px solid var(--iv-border);
 		border-radius: 0.9rem;
@@ -750,10 +866,12 @@
 		padding: 0.85rem;
 		resize: vertical;
 		font-size: 0.82rem;
+		line-height: 1.5;
 	}
 
-	select {
-		padding: 0.75rem;
+	textarea:focus {
+		border-color: #7bc8b5;
+		box-shadow: 0 0 0 3px rgba(123, 200, 181, 0.18);
 	}
 
 	.iv-upload-button {
@@ -762,6 +880,20 @@
 		justify-content: center;
 		gap: 0.4rem;
 		padding: 0.75rem;
+		transition:
+			transform 160ms ease,
+			border-color 160ms ease,
+			background 160ms ease;
+	}
+
+	.iv-upload-button:hover:not(:disabled),
+	.iv-results-banner button:hover:not(:disabled),
+	.iv-output-toggle button:hover:not(:disabled),
+	.iv-export-actions button:hover:not(:disabled),
+	.iv-table-row button:hover:not(:disabled),
+	.iv-detailed-report button:hover:not(:disabled) {
+		transform: translateY(-1px);
+		border-color: #7bc8b5;
 	}
 
 	.iv-upload-button.muted {
@@ -777,6 +909,8 @@
 	.iv-resume-list {
 		display: grid;
 		gap: 0.65rem;
+		max-height: 18rem;
+		overflow: auto;
 	}
 
 	.iv-resume-item {
@@ -788,6 +922,12 @@
 		border-radius: 0.85rem;
 		background: color-mix(in oklab, var(--iv-surface-2) 86%, transparent);
 		padding: 0.8rem;
+	}
+
+	.iv-resume-item strong {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
 	.doc,
@@ -812,8 +952,10 @@
 		align-items: center;
 		margin-bottom: 1rem;
 		border-radius: 1rem;
+		border: 1px solid #b8dfd2;
 		background: #ddf4ec;
 		padding: 1rem;
+		box-shadow: 0 1.2rem 2.2rem rgba(8, 118, 90, 0.08);
 	}
 
 	.iv-results-banner h2 {
@@ -821,12 +963,67 @@
 	}
 
 	.iv-results-card,
-	.iv-summary-card,
-	.iv-chat-history {
+	.iv-output-card,
+	.iv-export-card,
+	.iv-summary-card {
 		border: 1px solid var(--iv-border);
 		border-radius: 1rem;
 		background: color-mix(in oklab, var(--iv-surface-2) 90%, transparent);
 		padding: 1rem;
+		box-shadow: 0 1rem 2.2rem rgba(48, 39, 29, 0.035);
+	}
+
+	.iv-output-card {
+		grid-template-columns: 1fr auto;
+		align-items: center;
+		margin-bottom: 1rem;
+		background: color-mix(in oklab, var(--iv-surface-2) 88%, transparent);
+	}
+
+	.iv-export-card {
+		grid-template-columns: 1fr auto;
+		align-items: center;
+		margin-bottom: 1rem;
+	}
+
+	.iv-export-actions {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(7.5rem, 1fr));
+		gap: 0.5rem;
+	}
+
+	.iv-export-actions button {
+		padding: 0.7rem 0.95rem;
+		transition:
+			transform 160ms ease,
+			border-color 160ms ease,
+			background 160ms ease;
+	}
+
+	.iv-output-toggle {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(8.5rem, 1fr));
+		gap: 0.25rem;
+		border: 1px solid var(--iv-border);
+		border-radius: 0.85rem;
+		background: color-mix(in oklab, var(--iv-surface) 78%, transparent);
+		padding: 0.25rem;
+	}
+
+	.iv-output-toggle button {
+		border-color: transparent;
+		border-radius: 0.65rem;
+		background: transparent;
+		padding: 0.62rem 0.8rem;
+		color: var(--iv-app-text-muted);
+		text-align: center;
+	}
+
+	.iv-output-toggle button.active {
+		border-color: #a8cdee;
+		background: #ddecfb;
+		color: #2167a7;
+		box-shadow: 0 0.4rem 0.9rem rgba(33, 103, 167, 0.08);
 	}
 
 	.iv-table {
@@ -854,19 +1051,26 @@
 
 	.iv-table-row {
 		border-bottom: 1px solid var(--iv-border);
+		border-radius: 0.7rem;
+	}
+
+	.iv-table-row:hover {
+		background: color-mix(in oklab, var(--iv-surface) 72%, transparent);
 	}
 
 	.iv-empty-results,
 	.iv-error-banner {
 		border-radius: 0.8rem;
-		padding: 0.8rem;
+		padding: 1rem;
 		color: var(--iv-app-text-muted);
 		font-size: 0.84rem;
 		font-weight: 800;
 	}
 
 	.iv-empty-results {
+		border: 1px dashed var(--iv-border);
 		background: color-mix(in oklab, var(--iv-surface) 82%, transparent);
+		text-align: center;
 	}
 
 	.iv-error-banner {
@@ -903,13 +1107,46 @@
 		display: block;
 	}
 
-	.iv-table-row button {
+	.iv-table-row button,
+	.iv-detailed-report button {
 		padding: 0.48rem 0.8rem;
 	}
 
-	.iv-table-row button.primary {
+	.iv-view-action {
+		width: 4.75rem;
+		justify-self: start;
+		text-align: center;
+	}
+
+	.iv-table-row button.primary,
+	.iv-detailed-report button.primary {
 		background: var(--iv-accent-gradient);
 		color: white;
+	}
+
+	.iv-detailed-report {
+		display: grid;
+		gap: 0.8rem;
+	}
+
+	.iv-detailed-report article {
+		display: grid;
+		grid-template-columns: 1.4fr auto 1.3fr 1.1fr auto;
+		align-items: center;
+		gap: 0.8rem;
+		border: 1px solid var(--iv-border);
+		border-radius: 0.85rem;
+		background: color-mix(in oklab, var(--iv-surface) 72%, transparent);
+		padding: 0.85rem;
+	}
+
+	.iv-detailed-report article:hover {
+		border-color: color-mix(in oklab, var(--iv-border) 68%, #7bc8b5);
+		background: color-mix(in oklab, var(--iv-surface-2) 92%, transparent);
+	}
+
+	.iv-detailed-report article p {
+		margin-top: 0.2rem;
 	}
 
 	.iv-summary-card {
@@ -922,112 +1159,71 @@
 		color: #16456d;
 	}
 
-	.iv-chat-history {
-		margin-top: 1rem;
-	}
-
-	.iv-chat-history div,
-	.iv-chat-history p {
-		width: fit-content;
-		max-width: 70%;
-		border-radius: 0.7rem;
-		padding: 0.55rem 0.7rem;
-		background: color-mix(in oklab, var(--iv-surface) 86%, transparent);
-	}
-
-	.iv-chat-history p {
-		background: #e4f1fb;
-		color: #16456d;
-	}
-
-	.iv-weights,
-	.iv-run-history,
-	.iv-output,
-	.iv-checks {
+	.iv-action-backdrop {
+		position: fixed;
+		inset: 0;
+		z-index: 20;
 		display: grid;
-		gap: 0.58rem;
-		padding-bottom: 0.75rem;
-		border-bottom: 1px solid var(--iv-border);
+		place-items: center;
+		background: rgba(24, 20, 16, 0.28);
+		padding: 1rem;
+		backdrop-filter: blur(2px);
+		animation: iv-action-backdrop-in 180ms ease-out;
 	}
 
-	.iv-run-item {
+	.iv-action-dialog {
 		display: grid;
-		grid-template-columns: 1fr auto;
-		align-items: center;
-		border: 1px solid transparent;
-		border-radius: 0.75rem;
-		background: transparent;
-	}
-
-	.iv-run-item button {
-		display: grid;
-		gap: 0.15rem;
-		border: 0;
-		background: transparent;
-		color: var(--iv-app-text);
-		padding: 0.55rem 0.65rem;
-		text-align: left;
-	}
-
-	.iv-run-item:hover,
-	.iv-run-item.active {
-		background: color-mix(in oklab, var(--iv-surface-2) 88%, transparent);
-		border-color: var(--iv-border);
-	}
-
-	.iv-run-item button.delete {
-		color: var(--iv-app-text-muted);
-		font-size: 0.72rem;
-		font-weight: 900;
-	}
-
-	.iv-clear-runs {
+		gap: 1rem;
+		width: min(28rem, 100%);
 		border: 1px solid var(--iv-border);
-		border-radius: 0.7rem;
-		background: transparent;
-		color: var(--iv-app-text-muted);
-		padding: 0.5rem 0.65rem;
-		text-align: center;
+		border-radius: 1rem;
+		background: color-mix(in oklab, var(--iv-surface-2) 96%, white);
+		padding: 1rem;
+		box-shadow: 0 1.5rem 4rem rgba(24, 20, 16, 0.24);
+		transform-origin: center;
+		animation: iv-action-dialog-in 280ms cubic-bezier(0.2, 0.9, 0.18, 1);
 	}
 
-	.iv-run-history span,
-	.iv-run-history p,
-	.iv-run-history small {
-		color: var(--iv-app-text-muted);
-		font-size: 0.74rem;
+	.iv-action-dialog .iv-icon-button {
+		font-size: 0.95rem;
+		line-height: 1;
 	}
 
-	.iv-weights div {
-		display: flex;
-		justify-content: space-between;
-		color: var(--iv-app-text-muted);
-		font-size: 0.82rem;
+	.iv-action-text {
+		border-radius: 0.85rem;
+		background: color-mix(in oklab, var(--iv-surface) 82%, transparent);
+		color: var(--iv-app-text);
+		font-size: 0.95rem;
+		font-weight: 800;
+		line-height: 1.5;
+		padding: 1rem;
 	}
 
-	.iv-weights strong {
-		border-radius: 0.45rem;
-		background: #ddecfb;
-		color: #2167a7;
-		padding: 0.08rem 0.42rem;
+	@keyframes iv-action-backdrop-in {
+		from {
+			opacity: 0;
+		}
+		to {
+			opacity: 1;
+		}
 	}
 
-	.iv-output button {
-		padding: 0.62rem 0.75rem;
-		text-align: left;
-		color: var(--iv-app-text-muted);
-	}
-
-	.iv-output button.active {
-		background: #ddecfb;
-		color: #2167a7;
-	}
-
-	.iv-checks label {
-		display: flex;
-		align-items: center;
-		gap: 0.45rem;
-		color: var(--iv-app-text-muted);
-		font-size: 0.82rem;
+	@keyframes iv-action-dialog-in {
+		from {
+			opacity: 0;
+			transform: translate(
+					calc(var(--action-origin-x, 50vw) - 50vw),
+					calc(var(--action-origin-y, 50vh) - 50vh)
+				)
+				scale(0.18);
+		}
+		60% {
+			opacity: 1;
+		}
+		to {
+			opacity: 1;
+			transform: translate(0, 0) scale(1);
+		}
 	}
 
 	@media (max-width: 1180px) {
@@ -1035,13 +1231,18 @@
 			grid-template-columns: 1fr;
 		}
 
-		.iv-input-panel,
-		.iv-settings-panel {
+		.iv-input-panel {
 			border: 0;
 		}
 
 		.iv-table {
 			overflow-x: auto;
+		}
+
+		.iv-detailed-report article,
+		.iv-output-card,
+		.iv-export-card {
+			grid-template-columns: 1fr;
 		}
 	}
 </style>

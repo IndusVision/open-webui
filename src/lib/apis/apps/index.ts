@@ -38,8 +38,6 @@ export type AtsAnalysisResult = {
 	created_at?: number;
 	candidates: AtsCandidateResult[];
 	summary: string;
-	question: string;
-	answer: string;
 };
 
 export type AtsAnalysisRun = {
@@ -52,6 +50,13 @@ export type AtsAnalysisRun = {
 	result: AtsAnalysisResult;
 	created_at: number;
 };
+
+const sanitizeAtsAnalysisResult = (result: Partial<AtsAnalysisResult> | null): AtsAnalysisResult => ({
+	run_id: result?.run_id,
+	created_at: result?.created_at,
+	candidates: Array.isArray(result?.candidates) ? result.candidates : [],
+	summary: result?.summary ?? ''
+});
 
 const headers = (token: string) => ({
 	Accept: 'application/json',
@@ -155,7 +160,7 @@ export const analyzeAtsApp = async (
 	appId: string,
 	payload: {
 		jobDescription: string;
-		modelId: string;
+		modelId?: string;
 		resumes: AtsResumeInput[];
 		allowFallback?: boolean;
 	}
@@ -171,7 +176,7 @@ export const analyzeAtsApp = async (
 		})
 	}).then(handleResponse);
 
-	return result;
+	return sanitizeAtsAnalysisResult(result);
 };
 
 export const getAtsRuns = async (token: string, appId: string): Promise<AtsAnalysisRun[]> => {
@@ -180,7 +185,12 @@ export const getAtsRuns = async (token: string, appId: string): Promise<AtsAnaly
 		headers: headers(token)
 	}).then(handleResponse);
 
-	return Array.isArray(runs) ? runs : [];
+	return Array.isArray(runs)
+		? runs.map((run) => ({
+				...run,
+				result: sanitizeAtsAnalysisResult(run.result)
+			}))
+		: [];
 };
 
 export const deleteAtsRun = async (token: string, appId: string, runId: string): Promise<boolean> => {

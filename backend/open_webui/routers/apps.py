@@ -123,8 +123,16 @@ def _normalize_ats_result(result: dict) -> dict:
     return {
         'candidates': normalized_candidates,
         'summary': _as_table_text(result.get('summary'), 'Analysis completed. Review each candidate before making a decision.'),
-        'question': _as_table_text(result.get('question'), 'What should I review first?'),
-        'answer': _as_table_text(result.get('answer'), 'Review the candidate strengths and gaps.'),
+    }
+
+
+def _sanitize_ats_result(result: dict) -> dict:
+    if not isinstance(result, dict):
+        return {'candidates': [], 'summary': ''}
+
+    return {
+        'candidates': result.get('candidates') if isinstance(result.get('candidates'), list) else [],
+        'summary': _as_table_text(result.get('summary'), 'Analysis completed. Review each candidate before making a decision.'),
     }
 
 
@@ -182,9 +190,37 @@ def _fallback_analysis(job_description: str, resumes: list[dict]) -> dict:
             f'{top} is currently the strongest match based on overlap with the job description. '
             'Review the gaps before making a final hiring decision.'
         ),
-        'question': 'What is the leading candidate biggest gap?',
-        'answer': candidates[0]['gaps'] if candidates else 'Upload resumes to analyse gaps.',
     }
+
+
+def _prepare_resume_context(
+    form_resumes: list[ATSResumeInput],
+    user,
+    db: Session,
+) -> tuple[list[dict], list[str]]:
+    resumes = []
+    empty_resume_names = []
+
+    for resume in form_resumes:
+        content = _clean_text(resume.content)
+        if resume.id:
+            file = Files.get_file_by_id(resume.id, db=db)
+            if file and (file.user_id == user.id or user.role == 'admin'):
+                content = _clean_text((file.data or {}).get('content')) or content
+
+        if not content:
+            empty_resume_names.append(resume.name)
+
+        resumes.append(
+            {
+                'id': resume.id,
+                'name': resume.name,
+                'text_extracted': bool(content),
+                'content': content or 'NO_EXTRACTED_TEXT_AVAILABLE',
+            }
+        )
+
+    return resumes, empty_resume_names
 
 
 def _save_ats_run_or_none(
@@ -260,7 +296,10 @@ async def get_ats_runs(app_id: str, user=Depends(get_verified_user), db: Session
     _get_app_for_user(app_id, user, db)
     user_id = None if user.role == 'admin' else user.id
     try:
-        return Apps.get_app_runs(app_id, user_id=user_id, db=db)
+        return [
+            run.model_copy(update={'result': _sanitize_ats_result(run.result)})
+            for run in Apps.get_app_runs(app_id, user_id=user_id, db=db)
+        ]
     except Exception as e:
         log.warning(f'Unable to load ATS run history for app {app_id}: {e}')
         return []
@@ -313,27 +352,7 @@ async def analyze_ats_app(
     if not form_data.resumes:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Upload at least one resume.')
 
-    resumes = []
-    empty_resume_names = []
-    for resume in form_data.resumes:
-        content = _clean_text(resume.content)
-        if resume.id:
-            file = Files.get_file_by_id(resume.id, db=db)
-            if file and (file.user_id == user.id or user.role == 'admin'):
-                content = _clean_text((file.data or {}).get('content')) or content
-
-        if not content:
-            empty_resume_names.append(resume.name)
-
-        resumes.append(
-            {
-                'id': resume.id,
-                'name': resume.name,
-                'text_extracted': bool(content),
-                'content': content or 'NO_EXTRACTED_TEXT_AVAILABLE',
-            }
-        )
-
+    resumes, empty_resume_names = _prepare_resume_context(form_data.resumes, user, db)
     if empty_resume_names and len(empty_resume_names) == len(resumes):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -358,7 +377,7 @@ async def analyze_ats_app(
             'Use the candidate name from the resume text when it is clearly present; otherwise use file_name. '
             'If text_extracted is false or resume_text is NO_EXTRACTED_TEXT_AVAILABLE, say that extraction failed '
             'and score that resume low instead of guessing. Give response in JSON only. '
-            'Return strictly JSON with keys: candidates, summary, question, answer. '
+            'Return strictly JSON with keys: candidates, summary. '
             'Each candidate must have rank, name, role, score, strengths, gaps, action. '
             'score must be 0-100. strengths, gaps, and action must be concise strings, not arrays.'
         ),
