@@ -1943,6 +1943,9 @@ async def generate_messages(
 @app.post('/api/chat/completed')
 async def chat_completed(request: Request, form_data: dict, user=Depends(get_verified_user)):
     try:
+        if 'candidates' in form_data and 'summary' in form_data and 'model' not in form_data:
+            return form_data
+
         model_item = form_data.pop('model_item', {})
 
         if model_item.get('direct', False):

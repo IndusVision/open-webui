@@ -2,7 +2,6 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/stores';
 	import {
-		analyzeAtsApp,
 		getAtsRuns,
 		getAppById as getAppByIdRequest,
 		type AtsAnalysisResult,
@@ -10,6 +9,8 @@
 		type AtsCandidateResult
 	} from '$lib/apis/apps';
 	import { getFileById, uploadFile } from '$lib/apis/files';
+	import { generateOpenAIChatCompletion } from '$lib/apis/openai';
+	import { WEBUI_BASE_URL } from '$lib/constants';
 	import { models } from '$lib/stores';
 	import { onMount } from 'svelte';
 	import ArrowLeft from '$lib/components/icons/ArrowLeft.svelte';
@@ -27,6 +28,19 @@
 		score?: number;
 		tone: 'green' | 'amber' | 'violet';
 		content?: string;
+		chatFile?: ChatFileReference;
+	};
+
+	type ChatFileReference = {
+		type: 'file';
+		file: unknown;
+		id: string;
+		url: string;
+		name: string;
+		collection_name?: string;
+		status: 'uploaded';
+		size?: number;
+		content_type?: string;
 	};
 
 	let app: IndusApp = { ...defaultAtsApp };
@@ -43,6 +57,7 @@
 	let outputFormat: 'ranked' | 'detailed' = 'ranked';
 	let viewedActionCandidate: CandidateRow | null = null;
 	let actionDialogStyle = '--action-origin-x: 50vw; --action-origin-y: 50vh;';
+	let jdChatFile: ChatFileReference | null = null;
 
 	let candidates: CandidateRow[] = [];
 
@@ -158,6 +173,18 @@
 		}
 	};
 
+	const toChatFileReference = (uploaded, file: File): ChatFileReference => ({
+		type: 'file',
+		file: uploaded,
+		id: uploaded.id,
+		url: `${uploaded.id}`,
+		name: file.name,
+		collection_name: uploaded?.meta?.collection_name || uploaded?.collection_name || '',
+		status: 'uploaded',
+		size: file.size,
+		content_type: uploaded?.meta?.content_type || uploaded?.content_type || file.type
+	});
+
 	const uploadAndExtractFile = async (file: File, kind: 'job-description' | 'resume') => {
 		try {
 			const uploaded = await uploadFile(getToken(), file, { app_id: app.id, kind }, true);
@@ -165,7 +192,8 @@
 			return {
 				id: uploaded.id,
 				name: file.name,
-				content: stored?.data?.content ?? uploaded?.data?.content ?? ''
+				content: stored?.data?.content ?? uploaded?.data?.content ?? '',
+				chatFile: toChatFileReference(uploaded, file)
 			};
 		} catch (error) {
 			console.error(error);
@@ -186,6 +214,7 @@
 		atsError = '';
 		const uploaded = await uploadAndExtractFile(file, 'job-description');
 		jdFileName = uploaded.name;
+		jdChatFile = uploaded.chatFile ?? null;
 		if (uploaded.content?.trim()) {
 			jobDescription = uploaded.content;
 		} else {
@@ -274,6 +303,136 @@
 
 	const csvValue = (value: string | number | undefined) =>
 		`"${String(value ?? '').replace(/"/g, '""')}"`;
+
+	const asText = (value: unknown, fallback = '') => {
+		if (Array.isArray(value)) {
+			return value.map((item) => String(item).trim()).filter(Boolean).join(', ') || fallback;
+		}
+		if (value && typeof value === 'object') {
+			return (
+				Object.entries(value)
+					.map(([key, item]) => `${key}: ${item}`)
+					.join(', ') || fallback
+			);
+		}
+		return String(value ?? '').trim() || fallback;
+	};
+
+	const parseJsonFromModel = (content: string) => {
+		const cleaned = content
+			.trim()
+			.replace(/^```(?:json)?\s*/i, '')
+			.replace(/\s*```$/i, '');
+
+		try {
+			return JSON.parse(cleaned);
+		} catch {
+			const match = cleaned.match(/\{[\s\S]*\}/);
+			if (match) {
+				return JSON.parse(match[0]);
+			}
+		}
+
+		throw new Error('Model did not return valid ATS JSON.');
+	};
+
+	const normalizeAnalysisResult = (result): AtsAnalysisResult => {
+		const candidates = Array.isArray(result?.candidates) ? result.candidates : [];
+
+		return {
+			candidates: candidates.map((candidate, index) => {
+				const score = Math.max(0, Math.min(100, Number.parseInt(candidate?.score ?? 0, 10) || 0));
+				return {
+					rank: index + 1,
+					name: asText(candidate?.name, `Candidate ${index + 1}`),
+					role: asText(candidate?.role, 'Uploaded resume'),
+					score,
+					strengths: asText(candidate?.strengths, 'No clear strengths returned by model'),
+					gaps: asText(candidate?.gaps, 'No clear gaps returned by model'),
+					action: asText(candidate?.action, 'Review candidate details')
+				};
+			}),
+			summary: asText(
+				result?.summary,
+				'Analysis completed. Review each candidate before making a decision.'
+			)
+		};
+	};
+
+	const extractCompletionContent = (response) =>
+		response?.choices?.[0]?.message?.content ??
+		response?.choices?.[0]?.text ??
+		response?.message?.content ??
+		response?.content ??
+		'';
+
+	const getAtsChatFiles = () => {
+		const files = [
+			...(jdChatFile ? [jdChatFile] : []),
+			...resumes.map((resume) => resume.chatFile).filter(Boolean)
+		];
+
+		return files.length > 0 ? files : undefined;
+	};
+
+	const postAtsCompleted = async (payload: AtsAnalysisResult): Promise<AtsAnalysisResult> => {
+		const completedPayload = {
+			candidates: payload.candidates,
+			summary: payload.summary
+		};
+
+		const response = await fetch(`${WEBUI_BASE_URL}/api/chat/completed`, {
+			method: 'POST',
+			headers: {
+				Accept: 'application/json',
+				'Content-Type': 'application/json',
+				authorization: `Bearer ${getToken()}`
+			},
+			body: JSON.stringify(completedPayload)
+		});
+
+		if (!response.ok) {
+			const error = await response.json().catch(() => null);
+			throw error?.detail ?? error?.message ?? `Completed endpoint failed with status ${response.status}`;
+		}
+
+		return normalizeAnalysisResult(await response.json());
+	};
+
+	const analyzeWithChatApi = async (resumePayload) => {
+		const prompt = [
+			'Analyse the uploaded job description and resumes like an ATS screener.',
+			'Use only the uploaded resumes listed below. Do not invent, add, or rename candidates.',
+			'Return strictly JSON with keys: candidates, summary.',
+			'Each candidate must have rank, name, role, score, strengths, gaps, action.',
+			'score must be 0-100. strengths, gaps, and action must be concise strings, not arrays.',
+			'If a file has no extracted text, mention extraction failed and score it low.',
+			'',
+			`Job description file: ${jdFileName || 'Pasted job description'}`,
+			`Job description text:\n${jobDescription}`,
+			'',
+			`Resumes:\n${resumePayload
+				.map(
+					(resume, index) =>
+						`${index + 1}. ${resume.name}\n${resume.content || 'NO_EXTRACTED_TEXT_AVAILABLE'}`
+				)
+				.join('\n\n')}`
+		].join('\n');
+
+		const response = await generateOpenAIChatCompletion(getToken(), {
+			stream: false,
+			model: selectedModel,
+			messages: [
+				{ role: 'system', content: app.systemPrompt },
+				{ role: 'user', content: prompt }
+			],
+			files: getAtsChatFiles(),
+			metadata: { task: 'ats_analysis', app_id: app.id }
+		});
+
+		const result = normalizeAnalysisResult(parseJsonFromModel(extractCompletionContent(response)));
+		return postAtsCompleted(result);
+	};
 
 	const exportCsv = () => {
 		if (!canExport) {
@@ -425,22 +584,15 @@
 		atsError = '';
 
 		try {
-			const result = await analyzeAtsApp(getToken(), app.id, {
-				jobDescription,
-				modelId: selectedModel,
-				resumes: await getResumePayload(),
-				allowFallback: false
-			});
+			const result = await analyzeWithChatApi(await getResumePayload());
 
 			applyAnalysisResult(result);
-			await loadAnalysisRuns();
 		} catch (error) {
 			console.error(error);
-			if (typeof error === 'string' && error.includes('Method Not Allowed')) {
-				atsError = 'The backend Apps API is still returning Method Not Allowed. Restart the backend so the ATS analysis endpoint is active, then try again.';
-			} else {
-				atsError = typeof error === 'string' ? error : 'Model analysis did not run. Please check the selected model and backend logs.';
-			}
+			atsError =
+				typeof error === 'string'
+					? error
+					: error?.message || 'Model analysis did not run. Please check the selected model and backend logs.';
 		} finally {
 			isAnalysing = false;
 		}
