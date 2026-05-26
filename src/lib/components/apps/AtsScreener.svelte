@@ -8,7 +8,7 @@
 		type AtsAnalysisRun,
 		type AtsCandidateResult
 	} from '$lib/apis/apps';
-	import { getFileById, uploadFile } from '$lib/apis/files';
+	import { deleteFileById, getFileById, uploadFile } from '$lib/apis/files';
 	import { generateOpenAIChatCompletion } from '$lib/apis/openai';
 	import { WEBUI_BASE_URL } from '$lib/constants';
 	import { models } from '$lib/stores';
@@ -58,6 +58,7 @@
 	let viewedActionCandidate: CandidateRow | null = null;
 	let actionDialogStyle = '--action-origin-x: 50vw; --action-origin-y: 50vh;';
 	let jdChatFile: ChatFileReference | null = null;
+	let deletingResumeKey = '';
 
 	let candidates: CandidateRow[] = [];
 
@@ -246,6 +247,44 @@
 		analysisSummary = 'Resumes uploaded. Run analysis to rank candidates against the job description.';
 		isUploadingResume = false;
 		resumeFileInput.value = '';
+	};
+
+	const isFileNotFoundError = (error: unknown) =>
+		String(typeof error === 'object' ? JSON.stringify(error) : error)
+			.toLowerCase()
+			.includes('could not find');
+
+	const removeResume = async (resume: ResumeItem, index: number) => {
+		const key = resume.id ?? `${resume.name}-${index}`;
+		deletingResumeKey = key;
+		atsError = '';
+
+		try {
+			if (resume.id) {
+				try {
+					await deleteFileById(getToken(), resume.id);
+				} catch (error) {
+					if (!isFileNotFoundError(error)) {
+						throw error;
+					}
+					console.warn('Resume file was already missing from storage:', resume.id);
+				}
+			}
+
+			const remainingResumes = resumes.filter((_, itemIndex) => itemIndex !== index);
+			resumes = remainingResumes;
+			candidates = [];
+			viewedActionCandidate = null;
+			analysisSummary =
+				remainingResumes.length > 0
+					? 'Resume deleted. Run analysis again to refresh candidate rankings.'
+					: 'Upload resumes and run analysis to generate a summary.';
+		} catch (error) {
+			console.error(error);
+			atsError = 'Could not delete the resume. Please try again.';
+		} finally {
+			deletingResumeKey = '';
+		}
 	};
 
 	const toneForScore = (score: number): CandidateRow['tone'] => {
@@ -647,11 +686,21 @@
 					<span>{resumes.length} uploaded</span>
 				</div>
 				<div class="iv-resume-list">
-					{#each resumes as resume}
+					{#each resumes as resume, index}
 						<div class="iv-resume-item">
 							<span class="doc">Doc</span>
 							<strong>{resume.name}</strong>
 							<small class={resume.tone}>{resume.score ? `${resume.score}%` : 'Ready'}</small>
+							<button
+								type="button"
+								class="iv-resume-delete"
+								aria-label={`Delete ${resume.name}`}
+								title="Delete resume"
+								disabled={deletingResumeKey === (resume.id ?? `${resume.name}-${index}`)}
+								on:click={() => removeResume(resume, index)}
+							>
+								{deletingResumeKey === (resume.id ?? `${resume.name}-${index}`) ? 'Deleting' : 'Delete'}
+							</button>
 						</div>
 					{/each}
 				</div>
@@ -1067,7 +1116,7 @@
 
 	.iv-resume-item {
 		display: grid;
-		grid-template-columns: auto 1fr auto;
+		grid-template-columns: auto minmax(0, 1fr) auto auto;
 		align-items: center;
 		gap: 0.55rem;
 		border: 1px solid var(--iv-border);
@@ -1080,6 +1129,27 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+
+	.iv-resume-delete {
+		border-color: #f1c6bd;
+		background: #fff1ee;
+		color: #a33b2f;
+		padding: 0.38rem 0.55rem;
+		font-size: 0.72rem;
+		font-weight: 800;
+		line-height: 1;
+		white-space: nowrap;
+		transition:
+			transform 160ms ease,
+			border-color 160ms ease,
+			background 160ms ease;
+	}
+
+	.iv-resume-delete:hover:not(:disabled) {
+		transform: translateY(-1px);
+		border-color: #dc7b6f;
+		background: #ffe5e0;
 	}
 
 	.doc,
