@@ -310,3 +310,18 @@ dist
 cypress/videos
 cypress/screenshots
 .vscode/settings.json
+# Python virtual environments
+.venv/
+venv/
+.venv_backup_before_user_setup/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Node
+node_modules/
+
+# Build
+dist/
+build/

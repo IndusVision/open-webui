@@ -1,13 +1,16 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import {
+		deleteApp as deleteAppRequest,
 		createApp as createAppRequest,
 		getApps as getAppsRequest,
 		updateApp as updateAppRequest
 	} from '$lib/apis/apps';
 	import { models, user } from '$lib/stores';
 	import { onMount } from 'svelte';
+	import GarbageBin from '$lib/components/icons/GarbageBin.svelte';
 	import Plus from '$lib/components/icons/Plus.svelte';
+	import XMark from '$lib/components/icons/XMark.svelte';
 	import { defaultAtsApp, loadApps, saveApps, type IndusApp } from './appsStore';
 
 	let apps: IndusApp[] = [defaultAtsApp];
@@ -38,6 +41,13 @@
 			: (apps[0]?.id ?? defaultAtsApp.id);
 		editingApp = { ...(apps.find((app) => app.id === selectedAppId) ?? apps[0] ?? defaultAtsApp) };
 		saveApps(apps);
+	};
+
+	const syncSelection = () => {
+		selectedAppId = apps.some((app) => app.id === selectedAppId)
+			? selectedAppId
+			: (apps[0]?.id ?? defaultAtsApp.id);
+		editingApp = { ...(apps.find((app) => app.id === selectedAppId) ?? apps[0] ?? defaultAtsApp) };
 	};
 
 	const loadAppHub = async () => {
@@ -120,6 +130,32 @@
 		activeView = 'admin';
 	};
 
+	const deleteApp = async (app: IndusApp) => {
+		if (app.id === defaultAtsApp.id) {
+			saveStatus = 'The default ATS app cannot be deleted.';
+			return;
+		}
+
+		const confirmed = window.confirm(`Delete "${app.name}"? This cannot be undone.`);
+		if (!confirmed) {
+			return;
+		}
+
+		try {
+			await deleteAppRequest(getToken(), app.id);
+			const nextApps = apps.filter((item) => item.id !== app.id);
+			setApps(nextApps);
+			syncSelection();
+			saveStatus = 'App deleted.';
+		} catch (error) {
+			console.error(error);
+			const nextApps = apps.filter((item) => item.id !== app.id);
+			setApps(nextApps);
+			syncSelection();
+			saveStatus = 'App deleted locally.';
+		}
+	};
+
 	const launchApp = (app: IndusApp) => {
 		goto(`/apps/ats-screener?app=${encodeURIComponent(app.id)}`);
 	};
@@ -171,14 +207,32 @@
 
 				<div class="iv-admin-app-list">
 					{#each apps as app}
-						<button class:active={selectedAppId === app.id} on:click={() => selectApp(app)}>
-							<div class="iv-app-icon">ATS</div>
-							<div>
-								<strong>{app.name}</strong>
-								<span>{app.description}</span>
+						<div class="iv-admin-app-item">
+							<button
+								class:active={selectedAppId === app.id}
+								class="iv-admin-app-select"
+								on:click={() => selectApp(app)}
+							>
+								<div class="iv-app-icon">ATS</div>
+								<div>
+									<strong>{app.name}</strong>
+									<span>{app.description}</span>
+								</div>
+								<small>{app.status}</small>
+							</button>
+							<div class="iv-app-list-meta">
+								{#if app.id !== defaultAtsApp.id}
+									<button
+										type="button"
+										class="iv-icon-button danger"
+										aria-label={`Delete ${app.name}`}
+										on:click={() => deleteApp(app)}
+									>
+										<GarbageBin className="size-4" />
+									</button>
+								{/if}
 							</div>
-							<small>{app.status}</small>
-						</button>
+						</div>
 					{/each}
 				</div>
 			</div>
@@ -271,9 +325,26 @@
 </div>
 
 {#if showCreateModal}
-	<div class="iv-modal-backdrop" role="presentation" on:click={() => (showCreateModal = false)}>
-		<div class="iv-create-modal" role="dialog" aria-modal="true" on:click|stopPropagation>
-			<h2>Create new app</h2>
+	<div class="iv-modal-backdrop" role="presentation">
+		<form
+			class="iv-create-modal"
+			role="dialog"
+			aria-modal="true"
+			on:submit|preventDefault={createApp}
+			on:click|stopPropagation
+			on:mousedown|stopPropagation
+		>
+			<div class="iv-modal-header">
+				<h2>Create new app</h2>
+				<button
+					type="button"
+					class="iv-icon-button"
+					aria-label="Close create app window"
+					on:click={() => (showCreateModal = false)}
+				>
+					<XMark className="size-4" />
+				</button>
+			</div>
 			<label>
 				<span>App name</span>
 				<input bind:value={createForm.name} placeholder="e.g. ATS Screener" />
@@ -299,10 +370,10 @@
 				</select>
 			</label>
 			<div class="iv-modal-actions">
-				<button on:click={() => (showCreateModal = false)}>Cancel</button>
-				<button class="dark" on:click={createApp}>Create app</button>
+				<button type="button" on:click={() => (showCreateModal = false)}>Cancel</button>
+				<button type="submit" class="dark">Create app</button>
 			</div>
-		</div>
+		</form>
 	</div>
 {/if}
 
@@ -437,7 +508,14 @@
 		gap: 0.6rem;
 	}
 
-	.iv-admin-app-list button {
+	.iv-admin-app-item {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 0.5rem;
+		align-items: center;
+	}
+
+	.iv-admin-app-select {
 		display: grid;
 		grid-template-columns: auto 1fr auto;
 		gap: 0.75rem;
@@ -449,10 +527,14 @@
 		padding: 0.8rem;
 	}
 
-	.iv-admin-app-list button:hover,
-	.iv-admin-app-list button.active {
+	.iv-admin-app-select:hover,
+	.iv-admin-app-select.active {
 		background: color-mix(in oklab, var(--iv-accent) 7%, var(--iv-surface-2));
 		border-color: var(--iv-border);
+	}
+
+	.iv-admin-app-select small {
+		justify-self: end;
 	}
 
 	.iv-admin-app-list strong,
@@ -468,6 +550,12 @@
 		display: block;
 		color: var(--iv-app-text-muted);
 		font-size: 0.8rem;
+	}
+
+	.iv-app-list-meta {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
 	}
 
 	.iv-app-icon {
@@ -620,23 +708,51 @@
 	}
 
 	.iv-create-modal {
+		display: grid;
+		gap: 0.9rem;
 		width: min(94vw, 560px);
 		padding: 1.4rem;
 	}
 
+	.iv-modal-header {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 1rem;
+	}
+
 	.iv-create-modal h2 {
-		margin-bottom: 1.2rem;
+		margin-bottom: 0;
 		font-size: 1.8rem;
 		font-weight: 900;
 	}
 
 	.iv-create-modal label {
-		margin-bottom: 0.9rem;
+		margin-bottom: 0;
 	}
 
 	.iv-modal-actions {
 		justify-content: flex-end;
-		margin-top: 1rem;
+		margin-top: 0.5rem;
+	}
+
+	.iv-icon-button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 2.2rem;
+		height: 2.2rem;
+		padding: 0;
+		border-radius: 999px;
+		border: 1px solid var(--iv-border);
+		background: color-mix(in oklab, var(--iv-surface-2) 92%, transparent);
+		color: var(--iv-app-text-muted);
+		flex-shrink: 0;
+	}
+
+	.iv-icon-button.danger:hover {
+		background: color-mix(in oklab, #ef4444 16%, var(--iv-surface-2));
+		color: #b91c1c;
 	}
 
 	@media (max-width: 980px) {

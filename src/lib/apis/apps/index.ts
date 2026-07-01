@@ -155,31 +155,29 @@ export const updateApp = async (
 	return mapAppFromApi(updated);
 };
 
-// ATS analysis now reuses the same /api/chat/completions flow as chat uploads.
-// Keep this retired endpoint client commented so the custom ATS API/payload is not called.
-// export const analyzeAtsApp = async (
-// 	token: string,
-// 	appId: string,
-// 	payload: {
-// 		jobDescription: string;
-// 		modelId?: string;
-// 		resumes: AtsResumeInput[];
-// 		allowFallback?: boolean;
-// 	}
-// ): Promise<AtsAnalysisResult> => {
-// 	const result = await fetch(`${WEBUI_API_BASE_URL}/apps/${encodeURIComponent(appId)}/ats/analyze`, {
-// 		method: 'POST',
-// 		headers: headers(token),
-// 		body: JSON.stringify({
-// 			job_description: payload.jobDescription,
-// 			model_id: payload.modelId,
-// 			resumes: payload.resumes,
-// 			allow_fallback: payload.allowFallback ?? false
-// 		})
-// 	}).then(handleResponse);
-//
-// 	return sanitizeAtsAnalysisResult(result);
-// };
+export const analyzeAtsApp = async (
+	token: string,
+	appId: string,
+	payload: {
+		jobDescription: string;
+		modelId?: string;
+		resumes: AtsResumeInput[];
+		allowFallback?: boolean;
+	}
+): Promise<AtsAnalysisResult> => {
+	const result = await fetch(`${WEBUI_API_BASE_URL}/apps/${encodeURIComponent(appId)}/ats/analyze`, {
+		method: 'POST',
+		headers: headers(token),
+		body: JSON.stringify({
+			job_description: payload.jobDescription,
+			model_id: payload.modelId,
+			resumes: payload.resumes,
+			allow_fallback: payload.allowFallback ?? false
+		})
+	}).then(handleResponse);
+
+	return sanitizeAtsAnalysisResult(result);
+};
 
 export const getAtsRuns = async (token: string, appId: string): Promise<AtsAnalysisRun[]> => {
 	const runs = await fetch(`${WEBUI_API_BASE_URL}/apps/${encodeURIComponent(appId)}/ats/runs`, {
